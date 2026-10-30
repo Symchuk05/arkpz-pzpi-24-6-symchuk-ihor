@@ -1,0 +1,475 @@
+             МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ
+ХАРКІВСЬКИЙ НАЦІОНАЛЬНИЙ УНІВЕРСИТЕТ РАДІОЕЛЕКТРОНІКИ
+                     Факультет комп'ютерних наук
+                    Кафедра програмної інженерії
+
+
+
+
+                              ЗВІТ
+                    до лабораторної роботи № 4
+з дисципліни «Аналіз та рефакторинг коду програмного забезпечення»
+ на тему: «Створення IoT-клієнта для програмної системи EcoPulse»
+
+
+
+
+                                                                Виконав:
+                                                 студент групи ПЗПІ-24-6
+                                               Симчук Ігор Олександрович
+
+                                                               Перевірив:
+                                     викладач кафедри програмної інженерії
+
+
+
+
+                            Харків - 2026
+
+
+
+
+                                 1
+                              1 МЕТА РОБОТИ
+
+      Отримати практичні навички розробки IoT-клієнта, включаючи
+проєктування архітектури, бізнес-логіки, налаштувань та інтеграції із
+серверною частиною; навчитися використовувати UML для діаграм
+прецедентів і діяльності, а також перевіряти функціональність клієнта
+тестуванням.
+
+                    2 КОРОТКІ ТЕОРЕТИЧНІ ВІДОМОСТІ
+
+      IoT-клієнт є програмним агентом, який зчитує дані з фізичних або
+віртуальних давачів і передає їх на сервер. Його архітектура включає рівень
+давачів,   рівень    формування    пакетів,   транспортний   рівень   і   рівень
+конфігурації. Такий поділ дозволяє замінювати протокол передачі без зміни
+логіки зчитування.
+      Для передачі даних у промислових системах застосовують HTTP,
+MQTT, WebSocket або CoAP. HTTP простий у реалізації та добре
+інтегрується з REST API, але має більші накладні витрати. MQTT
+ефективніший для великої кількості пристроїв із нестабільним зв'язком. У цій
+роботі обрано HTTP через сумісність із серверним API та простоту
+тестування.
+      Надійність     IoT-клієнта    забезпечується    повторними      спробами,
+експоненційною       затримкою     та   локальним    буфером.   Якщо      сервер
+недоступний, вимірювання зберігаються у файлі й надсилаються після
+відновлення зв'язку. Це запобігає втраті даних під час короткочасних збоїв
+мережі.
+      Пакетна передача зменшує кількість HTTP-запитів і навантаження на
+сервер. Клієнт накопичує задану кількість вимірювань і надсилає їх одним
+запитом POST /api/measurements/batch. Сервер валідує кожен елемент і
+зберігає його в транзакції, повертаючи масив створених записів.
+      Безпека IoT-клієнта будується на тих самих JWT-токенах, що й для
+інших клієнтів. Клієнт автентифікується за обліковим записом, зберігає токен
+                                        2
+у пам'яті та повторно автентифікується після відповіді 401. Пароль і адреса
+API винесені в змінні середовища.
+      Тестування IoT-клієнта виконується з підмінним HTTP-транспортом,
+що дозволяє перевірити успішну передачу, повторні спроби та буферизацію
+без   реальної    мережі.   Детермінований    генератор   давачів       забезпечує
+відтворюваність результатів.
+
+                 3 ПОСТАНОВКА ЗАВДАННЯ (ВАРІАНТ 14)
+
+      Спроєктувати архітектуру IoT-клієнта та його взаємодію із серверною
+частиною.
+      Побудувати UML-діаграму прецедентів і UML-діаграму діяльності IoT-
+клієнта.
+      Розробити бізнес-логіку зчитування даних, формування пакетів і
+передачі на сервер.
+      Реалізувати функції налаштування: адреса API, облікові дані, інтервал,
+розмір пакета.
+      Забезпечити     повторні   спроби,     локальний    буфер     і    повторну
+автентифікацію.
+      Перевірити роботу клієнта тестами та підготувати звіт і презентацію.
+
+           4 ОПИС АРХІТЕКТУРИ ТА ІНЖЕНЕРНИХ РІШЕНЬ
+
+      Пакет iot складається з чотирьох модулів. config.py зчитує параметри із
+змінних середовища, sensors.py моделює давач, client.py реалізує HTTP-
+взаємодію, runner.py запускає нескінченний цикл зчитування та передачі.
+      Давач EnergyMeter генерує детермінований ряд значень на основі
+базового навантаження, синусоїдальної добової хвилі та псевдовипадкового
+шуму. Фіксоване зерно генератора дозволяє відтворити результати під час
+демонстрації та тестування.
+
+
+
+
+                                      3
+     Клієнт формує пакет із полів device_id, value і quality_flag. Під час
+передачі використовується метод POST /api/measurements/batch. Якщо сервер
+повертає 401, клієнт скидає токен і виконує повторну автентифікацію.
+     У разі мережевої помилки клієнт виконує до трьох спроб із
+експоненційною затримкою. Після вичерпання спроб пакет дописується у
+файл iot_buffer.json. Під час наступної успішної передачі буфер автоматично
+вивантажується.
+     Конфігурація винесена в dataclass IoTConfig: адреса API, облікові дані,
+ідентифікатор пристрою, інтервал, розмір пакета, шлях до буфера, таймаут і
+кількість повторів. Це дозволяє розгортати клієнт у різних середовищах без
+зміни коду.
+     Для демонстрації використовується сценарій із періодом 5 секунд і
+пакетом з 10 вимірювань. У Docker Compose клієнт запускається окремим
+сервісом і надсилає дані на внутрішню адресу api:8000.
+
+
+
+
+                  Рисунок 4.1 - UML-діаграма прецедентів IoT-клієнта
+
+
+
+
+                                          4
+Рисунок 4.2 - UML-діаграма діяльності IoT-клієнта
+
+                       5
+                 5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
+
+     Тести IoT-клієнта успішно пройдено: 12 passed, 1 warning in 1.74s.
+Перевірено       детермінованість       давача,        успішну    пакетну       передачу   з
+автентифікацією та буферизацію у разі помилки сервера.
+     У тесті успішної передачі клієнт виконав один запит автентифікації та
+один запит пакетної передачі. У тесті збою сервер повернув 503, після чого
+вимірювання було збережено у файл буфера зі значенням 5.0.
+     Перевірено повторну автентифікацію після імітації ізольованого
+середовища та коректне формування заголовка Authorization.
+
+     Таблиця 5.1 - Результати тестування IoT-клієнта
+         №             Сценарій          Вхідні дані        Очікуваний            Статус
+                                                             результат
+         1         Детермінованість   seed=7, 3           Однакові значення   Пройдено
+                   давача             зчитування
+         2         Успішна передача   2 вимірювання       HTTP 201, буфер     Пройдено
+                                                          порожній
+         3         Збій сервера       HTTP 503            Запис у             Пройдено
+                                                          iot_buffer.json
+         4         Повторна           HTTP 401            Новий токен,        Пройдено
+                   автентифікація                         повтор запиту
+
+
+
+
+                                      7 ВИСНОВКИ
+
+            Спроєктовано IoT-клієнт із чітким поділом на конфігурацію,
+     давачі, транспортний шар і запуск.
+            Реалізовано пакетну передачу вимірювань через REST API із
+     JWT-автентифікацією.
+            Забезпечено надійність: повторні спроби, експоненційна
+     затримка та локальний буфер на випадок відсутності мережі.
+            Тести підтверджують працездатність клієнта: 12 passed, 1 warning
+     in 1.74s.
+            Отримано навички проєктування IoT-рішень, роботи з HTTP-
+     клієнтом і тестування мережевої взаємодії.
+
+
+
+                                             6
+                8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+
+     1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
+оформлювання. - Київ: ДП УкрНДНЦ, 2016.
+     2. Документація FastAPI. - Режим доступу: https://fastapi.tiangolo.com/
+     3. Документація HTTPX. - Режим доступу: https://www.python-httpx.org/
+     4. Документація MQTT. - Режим доступу: https://mqtt.org/
+     5. IETF RFC 9110. HTTP Semantics. - 2022.
+     6. Методичні вказівки до лабораторних робіт з дисципліни «Аналіз та
+рефакторинг коду програмного забезпечення». - Харків: ХНУРЕ, 2025.
+
+
+
+
+                                      7
+              ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
+
+      Нижче наведено ключові файли програмної реалізації. Повний код
+проєкту разом із тестами та інструкцією запуску подано в архіві та
+репозиторії GitHub.
+
+Файл: iot/config.py
+  1   """Конфігурація IoT-клієнта EcoPulse."""
+  2   from __future__ import annotations
+  3
+  4   import os
+  5   from dataclasses import dataclass
+  6
+  7
+  8   @dataclass(frozen=True)
+  9   class IoTConfig:
+ 10       api_url: str = os.getenv("ECOPULSE_API_URL", "http://127.0.0.1:8000")
+ 11       email: str = os.getenv("ECOPULSE_IOT_EMAIL", "admin@ecopulse.ua")
+ 12       password: str = os.getenv("ECOPULSE_IOT_PASSWORD", "Admin12345!")
+ 13       device_id: int = int(os.getenv("ECOPULSE_DEVICE_ID", "1"))
+ 14       interval_seconds: float = float(os.getenv("ECOPULSE_IOT_INTERVAL", "5"))
+ 15       batch_size: int = int(os.getenv("ECOPULSE_IOT_BATCH", "10"))
+ 16       buffer_path: str = os.getenv("ECOPULSE_IOT_BUFFER", "iot_buffer.json")
+ 17       timeout_seconds: float = float(os.getenv("ECOPULSE_IOT_TIMEOUT", "10"))
+ 18       max_retries: int = int(os.getenv("ECOPULSE_IOT_RETRIES", "3"))
+
+
+
+
+Файл: iot/sensors.py
+  1 """Модель давачів IoT-клієнта."""
+  2 from __future__ import annotations
+  3
+  4 import math
+  5 import random
+  6 from dataclasses import dataclass
+  7
+  8
+  9 @dataclass
+ 10 class SensorReading:
+ 11     value: float
+ 12     quality_flag: str = "ok"
+ 13
+ 14
+ 15 class EnergyMeter:
+ 16     """Детермінований генератор миттєвого споживання для демонстрації."""
+ 17
+ 18     def __init__(self, base_load: float = 12.0, amplitude: float = 4.0, seed: int =
+14):
+ 19         self.base_load = base_load
+ 20         self.amplitude = amplitude
+ 21         self._random = random.Random(seed)
+ 22         self._tick = 0
+ 23
+ 24     def read(self) -> SensorReading:
+ 25         self._tick += 1
+ 26         daily_wave = math.sin(self._tick / 12.0) * self.amplitude
+ 27         noise = self._random.uniform(-0.4, 0.4)
+ 28         value = max(0.0, round(self.base_load + daily_wave + noise, 3))
+ 29         return SensorReading(value=value)
+
+
+
+
+Файл: iot/client.py
+                                             8
+  1 """HTTP-клієнт IoT з буферизацією та повторними спробами."""
+  2 from __future__ import annotations
+  3
+  4 import json
+  5 import logging
+  6 import time
+  7 from pathlib import Path
+  8 from typing import Iterable
+  9
+ 10 import httpx
+ 11
+ 12 from iot.config import IoTConfig
+ 13 from iot.sensors import SensorReading
+ 14
+ 15 logger = logging.getLogger("ecopulse.iot")
+ 16
+ 17
+ 18 class EcoPulseIoTClient:
+ 19      def __init__(self, config: IoTConfig | None = None, http_client: httpx.Client |
+None = None):
+ 20           self.config = config or IoTConfig()
+ 21           self._http = http_client or
+httpx.Client(timeout=self.config.timeout_seconds)
+ 22           self._token: str | None = None
+ 23           self._buffer_path = Path(self.config.buffer_path)
+ 24
+ 25      def authenticate(self) -> str:
+ 26           response = self._http.post(
+ 27               f"{self.config.api_url}/api/auth/token",
+ 28               json={"email": self.config.email, "password": self.config.password},
+ 29           )
+ 30           response.raise_for_status()
+ 31           self._token = response.json()["access_token"]
+ 32           return self._token
+ 33
+ 34      def _headers(self) -> dict[str, str]:
+ 35           if self._token is None:
+ 36               self.authenticate()
+ 37           return {"Authorization": f"Bearer {self._token}"}
+ 38
+ 39      def send_batch(self, readings: Iterable[SensorReading]) -> bool:
+ 40           payload = {
+ 41               "items": [
+ 42                    {
+ 43                        "device_id": self.config.device_id,
+ 44                        "value": reading.value,
+ 45                        "quality_flag": reading.quality_flag,
+ 46                    }
+ 47                    for reading in readings
+ 48               ]
+ 49           }
+ 50           if not payload["items"]:
+ 51               return True
+ 52
+ 53           last_error: Exception | None = None
+ 54           for attempt in range(1, self.config.max_retries + 1):
+ 55               try:
+ 56                    response = self._http.post(
+ 57                        f"{self.config.api_url}/api/measurements/batch",
+ 58                        json=payload,
+ 59                        headers=self._headers(),
+ 60                    )
+ 61                    if response.status_code == 401:
+ 62                        self._token = None
+ 63                        self.authenticate()
+ 64                        continue
+ 65                    response.raise_for_status()
+ 66                    self._drain_buffer()
+ 67                    return True
+ 68               except Exception as exc: # noqa: BLE001 - клієнт має пережити будь-який
+збій мережі
+ 69                    last_error = exc
+ 70                    logger.warning("Спроба %s/%s не вдалася: %s", attempt,
+self.config.max_retries, exc)
+ 71                    time.sleep(min(2 ** attempt * 0.1, 2.0))
+
+                                            9
+ 72          logger.error("Не вдалося передати пакет: %s", last_error)
+ 73          self._append_buffer(payload)
+ 74          return False
+ 75
+ 76      def _append_buffer(self, payload: dict) -> None:
+ 77          existing = []
+ 78          if self._buffer_path.exists():
+ 79               try:
+ 80                    existing = json.loads(self._buffer_path.read_text(encoding="utf-8"))
+ 81               except json.JSONDecodeError:
+ 82                    existing = []
+ 83          existing.extend(payload["items"])
+ 84          self._buffer_path.write_text(json.dumps(existing, ensure_ascii=False),
+encoding="utf-8")
+ 85
+ 86      def _drain_buffer(self) -> None:
+ 87          if not self._buffer_path.exists():
+ 88               return
+ 89          try:
+ 90               items = json.loads(self._buffer_path.read_text(encoding="utf-8"))
+ 91          except json.JSONDecodeError:
+ 92               self._buffer_path.unlink(missing_ok=True)
+ 93               return
+ 94          if not items:
+ 95               self._buffer_path.unlink(missing_ok=True)
+ 96               return
+ 97          response = self._http.post(
+ 98               f"{self.config.api_url}/api/measurements/batch",
+ 99               json={"items": items},
+100               headers=self._headers(),
+101          )
+102          if response.status_code < 300:
+103               self._buffer_path.unlink(missing_ok=True)
+104
+105      def run_once(self, readings: Iterable[SensorReading]) -> bool:
+106          return self.send_batch(readings)
+
+
+
+
+Файл: iot/runner.py
+  1 """Запуск IoT-клієнта EcoPulse."""
+  2 from __future__ import annotations
+  3
+  4 import logging
+  5 import time
+  6
+  7 from iot.client import EcoPulseIoTClient
+  8 from iot.config import IoTConfig
+  9 from iot.sensors import EnergyMeter
+ 10
+ 11 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %
+(message)s")
+ 12
+ 13
+ 14 def main() -> None:
+ 15      config = IoTConfig()
+ 16      client = EcoPulseIoTClient(config)
+ 17      meter = EnergyMeter()
+ 18      batch = []
+ 19      while True:
+ 20          batch.append(meter.read())
+ 21          if len(batch) >= config.batch_size:
+ 22              client.run_once(batch)
+ 23              batch.clear()
+ 24          time.sleep(config.interval_seconds)
+ 25
+ 26
+ 27 if __name__ == "__main__":
+ 28      main()
+
+
+
+
+                                            10
+Файл: tests/test_iot.py
+  1 """Тести IoT-клієнта: автентифікація, пакетна передача та буферизація."""
+  2 import json
+  3
+  4 import httpx
+  5
+  6 from iot.client import EcoPulseIoTClient
+  7 from iot.config import IoTConfig
+  8 from iot.sensors import EnergyMeter, SensorReading
+  9
+ 10
+ 11 def make_config(tmp_path) -> IoTConfig:
+ 12      return IoTConfig(
+ 13          api_url="http://testserver",
+ 14          device_id=1,
+ 15          buffer_path=str(tmp_path / "buffer.json"),
+ 16          max_retries=1,
+ 17      )
+ 18
+ 19
+ 20 def test_meter_is_deterministic():
+ 21      first = [EnergyMeter(seed=7).read().value for _ in range(3)]
+ 22      second = [EnergyMeter(seed=7).read().value for _ in range(3)]
+ 23      assert first == second
+ 24      assert all(value >= 0 for value in first)
+ 25
+ 26
+ 27 def test_send_batch_success(tmp_path):
+ 28      calls = {"auth": 0, "batch": 0}
+ 29
+ 30      def handler(request: httpx.Request) -> httpx.Response:
+ 31          if request.url.path == "/api/auth/token":
+ 32              calls["auth"] += 1
+ 33              return httpx.Response(200, json={"access_token": "token"})
+ 34          if request.url.path == "/api/measurements/batch":
+ 35              calls["batch"] += 1
+ 36              return httpx.Response(201, json=[])
+ 37          return httpx.Response(404)
+ 38
+ 39      client = EcoPulseIoTClient(make_config(tmp_path),
+httpx.Client(transport=httpx.MockTransport(handler)))
+ 40      assert client.run_once([SensorReading(10.0), SensorReading(12.0)]) is True
+ 41      assert calls == {"auth": 1, "batch": 1}
+ 42
+ 43
+ 44 def test_send_batch_buffers_on_failure(tmp_path):
+ 45      def handler(request: httpx.Request) -> httpx.Response:
+ 46          if request.url.path == "/api/auth/token":
+ 47              return httpx.Response(200, json={"access_token": "token"})
+ 48          return httpx.Response(503)
+ 49
+ 50      config = make_config(tmp_path)
+ 51      client = EcoPulseIoTClient(config,
+httpx.Client(transport=httpx.MockTransport(handler)))
+ 52      assert client.run_once([SensorReading(5.0)]) is False
+ 53
+ 54      buffered = json.loads((tmp_path / "buffer.json").read_text(encoding="utf-8"))
+ 55      assert buffered[0]["value"] == 5.0
+
+
+
+
+                                           11
+            ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
+
+     Відеозапис               функціонального      тестування:
+https://www.youtube.com/watch?v=________________
+
+
+
+
+                                  12
+

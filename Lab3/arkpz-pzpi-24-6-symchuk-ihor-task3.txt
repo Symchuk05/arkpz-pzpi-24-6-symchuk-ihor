@@ -1,0 +1,833 @@
+              МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ
+ХАРКІВСЬКИЙ НАЦІОНАЛЬНИЙ УНІВЕРСИТЕТ РАДІОЕЛЕКТРОНІКИ
+                      Факультет комп'ютерних наук
+                     Кафедра програмної інженерії
+
+
+
+
+                               ЗВІТ
+                     до лабораторної роботи № 3
+з дисципліни «Аналіз та рефакторинг коду програмного забезпечення»
+на тему: «Розробка бізнес-логіки та функцій адміністрування серверної
+                    частини програмної системи»
+
+
+
+
+                                                                 Виконав:
+                                                  студент групи ПЗПІ-24-6
+                                                Симчук Ігор Олександрович
+
+                                                                Перевірив:
+                                      викладач кафедри програмної інженерії
+
+
+
+
+                             Харків - 2026
+
+
+
+
+                                  1
+                            1 МЕТА РОБОТИ
+
+     Ознайомитися     з   процесом   розробки   бізнес-логіки   та   функцій
+адміністрування серверної частини програмної системи; отримати практичні
+навички реалізації бізнес-правил, статистичної обробки даних, створення
+UML-діаграм діяльності та взаємодії, а також тестування серверної частини.
+
+                2 КОРОТКІ ТЕОРЕТИЧНІ ВІДОМОСТІ
+
+     Бізнес-логіка є центральним рівнем програмної системи, який
+перетворює вхідні запити на операції над предметною областю. Вона
+відокремлена від HTTP-інтерфейсу та доступу до даних, що дозволяє
+повторно використовувати правила в різних клієнтах і тестувати їх
+незалежно від FastAPI.
+     Агрегація часових рядів є основою аналітики енергоспоживання. Для
+кожної будівлі обчислюються добові, годинні та місячні суми, кількість
+вимірювань і середнє значення. Агрегація виконується на сервері, щоб клієнт
+отримував готові показники та не завантажував мільйони сирих вимірювань.
+     Виявлення аномалій побудоване на z-оцінці: для останніх вимірювань
+обчислюються середнє значення та стандартне відхилення, після чого
+вимірювання з відхиленням понад поріг позначаються як аномальні. Метод
+простий, інтерпретований і не потребує навчання моделі, що важливо для
+пояснюваності рішень в енергетиці.
+     Правила оповіщень перевіряють три класи подій: перевищення
+добового ліміту споживання, відсутність даних від пристрою понад заданий
+інтервал і аномальне значення вимірювання. Для кожного правила
+створюється не більше одного відкритого оповіщення, що запобігає
+дублюванню повідомлень.
+     Адміністрування охоплює управління користувачами та ролями,
+перегляд системної статистики, зміну налаштувань і журнал аудиту. Кожна
+критична дія фіксується з ідентифікатором користувача, часом, сутністю та
+деталями, що забезпечує простежуваність змін.
+                                     2
+     Розмежування доступу реалізовано через ролі admin, analyst та operator.
+Адміністратор керує користувачами та налаштуваннями, аналітик працює зі
+звітами та аномаліями, оператор обслуговує будівлі й пристрої. Перевірка
+ролей виконується до входу в бізнес-логіку, що зменшує ризик обходу
+обмежень.
+
+                3 ПОСТАНОВКА ЗАВДАННЯ (ВАРІАНТ 14)
+
+     Розробити бізнес-логіку серверної частини: агрегацію споживання,
+пошук      аномалій,   формування   оповіщень        і   розрахунок    аналітичних
+показників.
+     Розробити функції адміністрування: управління користувачами й
+ролями, системні налаштування, статистику та журнал аудиту.
+     Побудувати UML-діаграму діяльності та UML-діаграму взаємодії
+компонентів.
+     Реалізувати       програмний   код       бізнес-логіки   та   адміністрування,
+інтегрувати його з базою даних і HTTP-інтерфейсом.
+     Перевірити роботу серверної частини модульними та інтеграційними
+тестами.
+     Оформити звіт за ДСТУ 3008:2015 та підготувати презентацію до
+захисту.
+
+           4 ОПИС АРХІТЕКТУРИ ТА ІНЖЕНЕРНИХ РІШЕНЬ
+
+     Бізнес-логіка винесена в пакет app/services. Модуль analytics відповідає
+за агрегацію та статистичні обчислення, alerts - за правила оповіщень, admin -
+за аудит, налаштування та системну статистику. Маршрути FastAPI
+викликають ці сервіси та перетворюють результат у Pydantic-схеми.
+     Агрегація реалізована через об'єднання таблиць measurements і devices
+із фільтрацією за будівлею та часовим діапазоном. Результати групуються за
+добою, годиною або місяцем; для кожної групи обчислюються сума та
+
+
+
+                                          3
+кількість вимірювань. Такий підхід не залежить від конкретної СКБД і
+працює як на SQLite, так і на PostgreSQL.
+      Пошук аномалій виконується для кожного пристрою окремо. Система
+бере останні 200 валідних вимірювань, обчислює середнє та стандартне
+відхилення, після чого повертає вимірювання з модулем z-оцінки, що
+перевищує поріг. Поріг можна змінити через параметр запиту або системне
+налаштування.
+      Правила        оповіщень   інкапсульовані   в   сервісі   alerts.   Функція
+evaluate_building перевіряє добовий ліміт, стан пристроїв і аномалії, після
+чого створює оповіщення лише за відсутності відкритого оповіщення того
+самого типу. Закриття оповіщення фіксує час вирішення та записується в
+аудит.
+      Адміністративні функції реалізовано в сервісі admin. Він надає
+статистику кількості користувачів, будівель, пристроїв, вимірювань і
+відкритих оповіщень, а також операції читання та запису системних
+налаштувань. Журнал аудиту зберігає ідентифікатор користувача, дію,
+сутність і деталі.
+      Обробка помилок побудована на HTTP-виключеннях: 401 для
+відсутньої автентифікації, 403 для недостатніх прав, 404 для відсутніх
+сутностей і 422 для помилок валідації Pydantic. Усі повідомлення
+українською мовою, що полегшує діагностику для кінцевого користувача.
+
+
+
+
+                                        4
+5
+               Рисунок 4.1 - UML-діаграма діяльності бізнес-процесу
+
+
+
+
+                Рисунок 4.2 - UML-діаграма взаємодії компонентів
+
+
+              5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
+
+     Розроблену бізнес-логіку перевірено інтеграційними тестами: 12
+passed, 1 warning in 1.74s. Тести охоплюють агрегацію споживання, пошук
+аномалій, створення та закриття оповіщень, адміністративну статистику,
+журнал аудиту й розмежування ролей.
+     Для перевірки агрегації створено будівлю та пристрій, передано три
+вимірювання зі значеннями 10.0, 12.5 і 8.0 кВт·год. Добовий звіт повернув
+суму 30.5 кВт·год і кількість вимірювань 3, що відповідає очікуваному.
+     Для перевірки аномалії передано десять значень 10.0 і одне значення
+100.0. Модуль z-оцінки для викиду перевищив поріг 2.0, і вимірювання було
+ідентифіковано як аномальне.
+     Правило високого добового навантаження спрацювало на значенні 80.0
+кВт·год при порозі 50.0 кВт·год. Створене оповіщення успішно закрито, час
+вирішення зафіксовано, а дія записана в журнал аудиту.
+
+     Таблиця 5.1 - Результати перевірки бізнес-правил
+      №             Сценарій           Вхідні дані           Очікуваний           Статус
+                                                              результат
+       1        Добова агрегація   3 вимірювання,         Сума 30.5, 3        Пройдено
+                                   30.5 кВт·год           семпли
+       2        Аномалія z-score   10 значень 10.0,       Викид із z > 2.0    Пройдено
+                                   одне 100.0
+       3        Високе             80.0 кВт·год > 50.0    Оповіщення          Пройдено
+                навантаження                              high_daily_load
+       4        Закриття           POST                   resolved_at         Пройдено
+                оповіщення         /alerts/{id}/resolve   заповнено
+       5        Доступ оператора   GET                    HTTP 403            Пройдено
+                                   /api/admin/stats
+       6        Журнал аудиту      Створення будівлі      Запис у audit_log   Пройдено
+
+
+
+
+                                            6
+                                 7 ВИСНОВКИ
+
+            Реалізовано бізнес-логіку агрегації споживання, пошуку аномалій
+      і формування оповіщень, відокремлену від HTTP-інтерфейсу та
+      доступу до даних.
+            Побудовано UML-діаграми діяльності та взаємодії, які
+      відображають послідовність обробки запиту та обмін повідомленнями
+      між компонентами.
+            Реалізовано адміністративні функції: управління користувачами,
+      системні налаштування, статистика та журнал аудиту.
+            Інтеграційні тести підтверджують коректність бізнес-правил: 12
+      passed, 1 warning in 1.74s.
+            Отримано навички проєктування сервісного шару, статистичної
+      обробки часових рядів і розмежування доступу за ролями.
+
+                  8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+
+      1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
+оформлювання. - Київ: ДП УкрНДНЦ, 2016.
+      2. Документація FastAPI. - Режим доступу: https://fastapi.tiangolo.com/
+      3.    Документація       SQLAlchemy      2.0.    -    Режим      доступу:
+https://docs.sqlalchemy.org/en/20/
+      4. Montgomery D. C., Runger G. C. Applied Statistics and Probability for
+Engineers. - 7th ed. - Wiley, 2018.
+      5. OWASP Application Security Verification Standard 4.0.3. - 2021.
+      6. Методичні вказівки до лабораторних робіт з дисципліни «Аналіз та
+рефакторинг коду програмного забезпечення». - Харків: ХНУРЕ, 2025.
+
+
+
+
+                                       7
+             ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
+
+     Нижче наведено ключові файли програмної реалізації. Повний код
+проєкту разом із тестами та інструкцією запуску подано в архіві та
+репозиторії GitHub.
+
+Файл: app/services/analytics.py
+  1 """Аналітична бізнес-логіка: агрегація споживання та пошук аномалій."""
+  2 from __future__ import annotations
+  3
+  4 import datetime as dt
+  5 import statistics
+  6 from collections import defaultdict
+  7 from typing import Sequence
+  8
+  9 from sqlalchemy import select
+ 10 from sqlalchemy.orm import Session
+ 11
+ 12 from app import models, schemas
+ 13 from app.config import ANOMALY_Z_SCORE
+ 14
+ 15
+ 16 def _period_key(moment: dt.datetime, period: str) -> str:
+ 17      if period == "month":
+ 18          return moment.strftime("%Y-%m")
+ 19      if period == "hour":
+ 20          return moment.strftime("%Y-%m-%d %H:00")
+ 21      return moment.strftime("%Y-%m-%d")
+ 22
+ 23
+ 24 def consumption_report(
+ 25      db: Session,
+ 26      building_id: int,
+ 27      date_from: dt.date,
+ 28      date_to: dt.date,
+ 29      period: str = "day",
+ 30 ) -> schemas.ConsumptionReport:
+ 31      start = dt.datetime.combine(date_from, dt.time.min)
+ 32      end = dt.datetime.combine(date_to, dt.time.max)
+ 33      rows = db.execute(
+ 34          select(models.Measurement.measured_at, models.Measurement.value)
+ 35          .join(models.Device, models.Device.id == models.Measurement.device_id)
+ 36          .where(models.Device.building_id == building_id)
+ 37          .where(models.Measurement.measured_at >= start)
+ 38          .where(models.Measurement.measured_at <= end)
+ 39      ).all()
+ 40
+ 41      buckets: dict[str, list[float]] = defaultdict(list)
+ 42      for measured_at, value in rows:
+ 43          buckets[_period_key(measured_at, period)].append(float(value))
+ 44
+ 45      points = [
+ 46          schemas.ConsumptionPoint(period=key, total_kwh=round(sum(values), 3),
+samples=len(values))
+ 47          for key, values in sorted(buckets.items())
+ 48      ]
+ 49      total = round(sum(p.total_kwh for p in points), 3)
+ 50      average = round(total / len(points), 3) if points else 0.0
+ 51      return schemas.ConsumptionReport(
+ 52          building_id=building_id,
+ 53          from_date=date_from,
+ 54          to_date=date_to,
+ 55          total_kwh=total,
+ 56          average_kwh=average,
+ 57          points=points,
+ 58      )
+ 59
+
+
+                                            8
+ 60
+ 61 def detect_anomalies(
+ 62      db: Session,
+ 63      device_id: int,
+ 64      z_threshold: float = ANOMALY_Z_SCORE,
+ 65      limit: int = 200,
+ 66 ) -> list[schemas.AnomalyOut]:
+ 67      rows: Sequence[models.Measurement] = db.scalars(
+ 68          select(models.Measurement)
+ 69          .where(models.Measurement.device_id == device_id)
+ 70          .where(models.Measurement.quality_flag == "ok")
+ 71          .order_by(models.Measurement.measured_at.desc())
+ 72          .limit(limit)
+ 73      ).all()
+ 74      if len(rows) < 5:
+ 75          return []
+ 76
+ 77      values = [float(item.value) for item in rows]
+ 78      mean = statistics.fmean(values)
+ 79      deviation = statistics.pstdev(values)
+ 80      if deviation == 0:
+ 81          return []
+ 82
+ 83      anomalies: list[schemas.AnomalyOut] = []
+ 84      for item in rows:
+ 85          z_score = (float(item.value) - mean) / deviation
+ 86          if abs(z_score) >= z_threshold:
+ 87              anomalies.append(
+ 88                   schemas.AnomalyOut(
+ 89                       measurement_id=item.id,
+ 90                       device_id=item.device_id,
+ 91                       measured_at=item.measured_at,
+ 92                       value=item.value,
+ 93                       z_score=round(z_score, 3),
+ 94                       reason="Відхилення понад поріг z-score",
+ 95                   )
+ 96              )
+ 97      return sorted(anomalies, key=lambda a: abs(a.z_score), reverse=True)
+ 98
+ 99
+100 def daily_total(db: Session, building_id: int, day: dt.date) -> float:
+101      start = dt.datetime.combine(day, dt.time.min)
+102      end = dt.datetime.combine(day, dt.time.max)
+103      values = db.scalars(
+104          select(models.Measurement.value)
+105          .join(models.Device, models.Device.id == models.Measurement.device_id)
+106          .where(models.Device.building_id == building_id)
+107          .where(models.Measurement.measured_at >= start)
+108          .where(models.Measurement.measured_at <= end)
+109      ).all()
+110      return round(sum(float(v) for v in values), 3)
+111
+112
+113 def building_load_profile(db: Session, building_id: int, days: int = 7) ->
+list[dict]:
+114      today = dt.date.today()
+115      result = []
+116      for offset in range(days - 1, -1, -1):
+117          day = today - dt.timedelta(days=offset)
+118          result.append({"date": day.isoformat(), "total_kwh": daily_total(db,
+building_id, day)})
+119      return result
+
+
+
+
+Файл: app/services/alerts.py
+  1   """Правила формування та закриття оповіщень."""
+  2   from __future__ import annotations
+  3
+  4   import datetime as dt
+  5
+  6   from sqlalchemy import select
+
+                                             9
+  7 from sqlalchemy.orm import Session
+  8
+  9 from app import models, schemas
+ 10 from app.config import HIGH_LOAD_KWH, OFFLINE_MINUTES
+ 11 from app.services import analytics
+ 12
+ 13
+ 14 def _has_open_alert(db: Session, building_id: int, rule_type: str, device_id: int |
+None) -> bool:
+ 15       stmt = (
+ 16           select(models.Alert)
+ 17           .where(models.Alert.building_id == building_id)
+ 18           .where(models.Alert.rule_type == rule_type)
+ 19           .where(models.Alert.resolved_at.is_(None))
+ 20       )
+ 21       if device_id is None:
+ 22           stmt = stmt.where(models.Alert.device_id.is_(None))
+ 23       else:
+ 24           stmt = stmt.where(models.Alert.device_id == device_id)
+ 25       return db.scalar(stmt) is not None
+ 26
+ 27
+ 28 def _raise_alert(
+ 29       db: Session,
+ 30       building_id: int,
+ 31       device_id: int | None,
+ 32       rule_type: str,
+ 33       severity: str,
+ 34       message: str,
+ 35 ) -> models.Alert | None:
+ 36       if _has_open_alert(db, building_id, rule_type, device_id):
+ 37           return None
+ 38       alert = models.Alert(
+ 39           building_id=building_id,
+ 40           device_id=device_id,
+ 41           rule_type=rule_type,
+ 42           severity=severity,
+ 43           message=message,
+ 44       )
+ 45       db.add(alert)
+ 46       db.commit()
+ 47       db.refresh(alert)
+ 48       return alert
+ 49
+ 50
+ 51 def evaluate_building(db: Session, building_id: int) -> list[schemas.AlertOut]:
+ 52       created: list[models.Alert] = []
+ 53       today = dt.date.today()
+ 54       total = analytics.daily_total(db, building_id, today)
+ 55       if total > HIGH_LOAD_KWH:
+ 56           alert = _raise_alert(
+ 57                db,
+ 58                building_id,
+ 59                None,
+ 60                "high_daily_load",
+ 61                "critical",
+ 62                f"Добове споживання {total} кВт·год перевищує поріг {HIGH_LOAD_KWH}
+кВт·год",
+ 63           )
+ 64           if alert:
+ 65                created.append(alert)
+ 66
+ 67       now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+ 68       devices = db.scalars(
+ 69           select(models.Device).where(models.Device.building_id == building_id)
+ 70       ).all()
+ 71       for device in devices:
+ 72           if device.last_seen_at and (now - device.last_seen_at).total_seconds() >
+OFFLINE_MINUTES * 60:
+ 73                alert = _raise_alert(
+ 74                    db,
+ 75                    building_id,
+ 76                    device.id,
+ 77                    "device_offline",
+ 78                    "warning",
+
+                                          10
+ 79                   f"Пристрій {device.serial_number} не передавав дані понад
+{OFFLINE_MINUTES} хв",
+ 80              )
+ 81              if alert:
+ 82                   created.append(alert)
+ 83          for anomaly in analytics.detect_anomalies(db, device.id)[:1]:
+ 84              alert = _raise_alert(
+ 85                   db,
+ 86                   building_id,
+ 87                   device.id,
+ 88                   "consumption_anomaly",
+ 89                   "warning",
+ 90                   f"Аномальне споживання {anomaly.value} кВт·год
+(z={anomaly.z_score})",
+ 91              )
+ 92              if alert:
+ 93                   created.append(alert)
+ 94
+ 95      return [schemas.AlertOut.model_validate(item) for item in created]
+ 96
+ 97
+ 98 def list_alerts(
+ 99      db: Session, building_id: int | None = None, only_open: bool = False
+100 ) -> list[models.Alert]:
+101      stmt = select(models.Alert).order_by(models.Alert.created_at.desc())
+102      if building_id is not None:
+103          stmt = stmt.where(models.Alert.building_id == building_id)
+104      if only_open:
+105          stmt = stmt.where(models.Alert.resolved_at.is_(None))
+106      return list(db.scalars(stmt).all())
+107
+108
+109 def resolve_alert(db: Session, alert: models.Alert) -> models.Alert:
+110      alert.resolved_at = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+111      db.commit()
+112      db.refresh(alert)
+113      return alert
+
+
+
+
+Файл: app/services/admin.py
+  1   """Адміністративні функції: аудит, налаштування, статистика."""
+  2   from __future__ import annotations
+  3
+  4   from sqlalchemy import func, select
+  5   from sqlalchemy.orm import Session
+  6
+  7   from app import models, schemas
+  8
+  9
+ 10   def write_audit(
+ 11       db: Session,
+ 12       user_id: int | None,
+ 13       action: str,
+ 14       entity: str,
+ 15       entity_id: int | None = None,
+ 16       details: str = "",
+ 17       commit: bool = True,
+ 18   ) -> models.AuditLog:
+ 19       record = models.AuditLog(
+ 20           user_id=user_id,
+ 21           action=action,
+ 22           entity=entity,
+ 23           entity_id=entity_id,
+ 24           details=details,
+ 25       )
+ 26       db.add(record)
+ 27       if commit:
+ 28           db.commit()
+ 29           db.refresh(record)
+ 30       return record
+ 31
+
+                                            11
+ 32
+ 33 def list_audit(db: Session, limit: int = 100) -> list[models.AuditLog]:
+ 34       return list(
+ 35
+db.scalars(select(models.AuditLog).order_by(models.AuditLog.created_at.desc()).limit(limi
+t)).all()
+ 36       )
+ 37
+ 38
+ 39 def get_setting(db: Session, key: str, default: str | None = None) -> str | None:
+ 40       item = db.get(models.Setting, key)
+ 41       return item.value if item else default
+ 42
+ 43
+ 44 def set_setting(db: Session, key: str, value: str) -> models.Setting:
+ 45       item = db.get(models.Setting, key)
+ 46       if item is None:
+ 47           item = models.Setting(key=key, value=value)
+ 48           db.add(item)
+ 49       else:
+ 50           item.value = value
+ 51       db.commit()
+ 52       db.refresh(item)
+ 53       return item
+ 54
+ 55
+ 56 def list_settings(db: Session) -> list[models.Setting]:
+ 57       return
+list(db.scalars(select(models.Setting).order_by(models.Setting.key)).all())
+ 58
+ 59
+ 60 def system_stats(db: Session) -> schemas.SystemStats:
+ 61       open_alerts = db.scalar(
+ 62
+select(func.count(models.Alert.id)).where(models.Alert.resolved_at.is_(None))
+ 63       )
+ 64       return schemas.SystemStats(
+ 65           users=db.scalar(select(func.count(models.User.id))) or 0,
+ 66           buildings=db.scalar(select(func.count(models.Building.id))) or 0,
+ 67           devices=db.scalar(select(func.count(models.Device.id))) or 0,
+ 68           measurements=db.scalar(select(func.count(models.Measurement.id))) or 0,
+ 69           open_alerts=open_alerts or 0,
+ 70       )
+
+
+
+
+Файл: app/routers/analytics.py
+  1   """Аналітика споживання та аномалій."""
+  2   from datetime import date, timedelta
+  3   from typing import Annotated
+  4
+  5   from fastapi import APIRouter, Depends, HTTPException, Query
+  6   from sqlalchemy.orm import Session
+  7
+  8   from app import crud, schemas
+  9   from app.database import get_db
+ 10   from app.security import get_current_user
+ 11   from app.services import analytics
+ 12
+ 13   router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+ 14   CurrentUser = Annotated[object, Depends(get_current_user)]
+ 15
+ 16
+ 17   @router.get("/consumption", response_model=schemas.ConsumptionReport)
+ 18   def consumption(
+ 19       building_id: int,
+ 20       date_from: date | None = None,
+ 21       date_to: date | None = None,
+ 22       period: str = Query(default="day", pattern="^(hour|day|month)$"),
+ 23       db: Session = Depends(get_db),
+ 24       _: CurrentUser = None,
+ 25   ):
+
+                                            12
+ 26      if crud.get_building(db, building_id) is None:
+ 27          raise HTTPException(status_code=404, detail="Будівлю не знайдено")
+ 28      date_to = date_to or date.today()
+ 29      date_from = date_from or (date_to - timedelta(days=7))
+ 30      return analytics.consumption_report(db, building_id, date_from, date_to, period)
+ 31
+ 32
+ 33   @router.get("/anomalies", response_model=list[schemas.AnomalyOut])
+ 34   def anomalies(
+ 35       device_id: int,
+ 36       threshold: float = Query(default=3.0, ge=0.5, le=10.0),
+ 37       db: Session = Depends(get_db),
+ 38       _: CurrentUser = None,
+ 39   ):
+ 40       if crud.get_device(db, device_id) is None:
+ 41           raise HTTPException(status_code=404, detail="Пристрій не знайдено")
+ 42       return analytics.detect_anomalies(db, device_id, threshold)
+ 43
+ 44
+ 45   @router.get("/profile/{building_id}")
+ 46   def load_profile(
+ 47       building_id: int,
+ 48       days: int = Query(default=7, ge=1, le=90),
+ 49       db: Session = Depends(get_db),
+ 50       _: CurrentUser = None,
+ 51   ):
+ 52       if crud.get_building(db, building_id) is None:
+ 53           raise HTTPException(status_code=404, detail="Будівлю не знайдено")
+ 54       return analytics.building_load_profile(db, building_id, days)
+
+
+
+
+Файл: app/routers/admin.py
+  1 """Адміністративні ендпоінти."""
+  2 from typing import Annotated
+  3
+  4 from fastapi import APIRouter, Depends
+  5 from sqlalchemy.orm import Session
+  6
+  7 from app import schemas
+  8 from app.database import get_db
+  9 from app.security import require_roles
+ 10 from app.services import admin as admin_service
+ 11
+ 12 router = APIRouter(prefix="/api/admin", tags=["admin"])
+ 13 AdminUser = Annotated[object, Depends(require_roles("admin"))]
+ 14
+ 15
+ 16 @router.get("/stats", response_model=schemas.SystemStats)
+ 17 def stats(db: Session = Depends(get_db), _: AdminUser = None):
+ 18      return admin_service.system_stats(db)
+ 19
+ 20
+ 21 @router.get("/audit", response_model=list[schemas.AuditOut])
+ 22 def audit(limit: int = 100, db: Session = Depends(get_db), _: AdminUser = None):
+ 23      return admin_service.list_audit(db, limit)
+ 24
+ 25
+ 26 @router.get("/settings", response_model=list[schemas.SettingOut])
+ 27 def settings(db: Session = Depends(get_db), _: AdminUser = None):
+ 28      return admin_service.list_settings(db)
+ 29
+ 30
+ 31 @router.put("/settings/{key}", response_model=schemas.SettingOut)
+ 32 def set_setting(
+ 33      key: str, payload: schemas.SettingUpdate, db: Session = Depends(get_db), user:
+AdminUser = None
+ 34 ):
+ 35      item = admin_service.set_setting(db, key, payload.value)
+ 36      admin_service.write_audit(db, user.id, "update", "setting", None,
+f"{key}={payload.value}")
+ 37      return item
+
+                                            13
+Файл: tests/test_api.py
+  1 """Інтеграційні тести API та взаємодії з базою даних."""
+  2 import datetime as dt
+  3
+  4 from fastapi.testclient import TestClient
+  5
+  6
+  7 def create_building(client: TestClient, headers: dict, name: str = "Корпус А") ->
+int:
+  8      response = client.post(
+  9          "/api/buildings",
+ 10          json={"name": name, "address": "вул. Науки, 14", "city": "Харків",
+"area_m2": 1200.5},
+ 11          headers=headers,
+ 12      )
+ 13      assert response.status_code == 201, response.text
+ 14      return response.json()["id"]
+ 15
+ 16
+ 17 def create_device(client: TestClient, headers: dict, building_id: int, serial: str =
+"MTR-001") -> int:
+ 18      response = client.post(
+ 19          "/api/devices",
+ 20          json={"building_id": building_id, "serial_number": serial, "device_type":
+"meter", "unit": "kWh"},
+ 21          headers=headers,
+ 22      )
+ 23      assert response.status_code == 201, response.text
+ 24      return response.json()["id"]
+ 25
+ 26
+ 27 def test_health(client):
+ 28      response = client.get("/health")
+ 29      assert response.status_code == 200
+ 30      assert response.json()["status"] == "ok"
+ 31
+ 32
+ 33 def test_auth_required(client):
+ 34      assert client.get("/api/buildings").status_code == 401
+ 35
+ 36
+ 37 def test_login_and_me(client, auth_headers):
+ 38      response = client.get("/api/auth/me", headers=auth_headers)
+ 39      assert response.status_code == 200
+ 40      assert response.json()["role"] == "admin"
+ 41
+ 42
+ 43 def test_building_crud(client, auth_headers):
+ 44      building_id = create_building(client, auth_headers)
+ 45      response = client.get(f"/api/buildings/{building_id}", headers=auth_headers)
+ 46      assert response.status_code == 200
+ 47      assert response.json()["name"] == "Корпус А"
+ 48
+ 49      response = client.patch(
+ 50          f"/api/buildings/{building_id}", json={"area_m2": 1500.0},
+headers=auth_headers
+ 51      )
+ 52      assert response.status_code == 200
+ 53      assert response.json()["area_m2"] == 1500.0
+ 54
+ 55      response = client.delete(f"/api/buildings/{building_id}", headers=auth_headers)
+ 56      assert response.status_code == 204
+ 57
+ 58
+ 59 def test_measurement_and_consumption(client, auth_headers):
+ 60      building_id = create_building(client, auth_headers, "Корпус Б")
+ 61      device_id = create_device(client, auth_headers, building_id, "MTR-002")
+ 62      now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+ 63      for value in (10.0, 12.5, 8.0):
+
+
+                                          14
+ 64          response = client.post(
+ 65               "/api/measurements",
+ 66               json={"device_id": device_id, "value": value, "measured_at":
+now.isoformat()},
+ 67               headers=auth_headers,
+ 68          )
+ 69          assert response.status_code == 201, response.text
+ 70
+ 71      response = client.get(
+ 72          "/api/analytics/consumption",
+ 73          params={
+ 74               "building_id": building_id,
+ 75               "date_from": now.date().isoformat(),
+ 76               "date_to": now.date().isoformat(),
+ 77               "period": "day",
+ 78          },
+ 79          headers=auth_headers,
+ 80      )
+ 81      assert response.status_code == 200, response.text
+ 82      assert response.json()["total_kwh"] == 30.5
+ 83      assert response.json()["points"][0]["samples"] == 3
+ 84
+ 85
+ 86 def test_anomaly_detection(client, auth_headers):
+ 87      building_id = create_building(client, auth_headers, "Корпус В")
+ 88      device_id = create_device(client, auth_headers, building_id, "MTR-003")
+ 89      now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+ 90      for value in [10.0] * 10 + [100.0]:
+ 91          client.post(
+ 92               "/api/measurements",
+ 93               json={"device_id": device_id, "value": value, "measured_at":
+now.isoformat()},
+ 94               headers=auth_headers,
+ 95          )
+ 96      response = client.get(
+ 97          "/api/analytics/anomalies", params={"device_id": device_id, "threshold":
+2.0}, headers=auth_headers
+ 98      )
+ 99      assert response.status_code == 200
+100      assert any(item["value"] == 100.0 for item in response.json())
+101
+102
+103 def test_alerts_evaluate_and_resolve(client, auth_headers):
+104      building_id = create_building(client, auth_headers, "Корпус Г")
+105      device_id = create_device(client, auth_headers, building_id, "MTR-004")
+106      now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+107      client.post(
+108          "/api/measurements",
+109          json={"device_id": device_id, "value": 80.0, "measured_at":
+now.isoformat()},
+110          headers=auth_headers,
+111      )
+112      response = client.post(f"/api/alerts/evaluate/{building_id}",
+headers=auth_headers)
+113      assert response.status_code == 200
+114      alerts = response.json()
+115      assert any(item["rule_type"] == "high_daily_load" for item in alerts)
+116
+117      alert_id = alerts[0]["id"]
+118      response = client.post(f"/api/alerts/{alert_id}/resolve", headers=auth_headers)
+119      assert response.status_code == 200
+120      assert response.json()["resolved_at"] is not None
+121
+122
+123 def test_admin_stats_and_audit(client, auth_headers):
+124      response = client.get("/api/admin/stats", headers=auth_headers)
+125      assert response.status_code == 200
+126      assert response.json()["users"] >= 1
+127
+128      response = client.get("/api/admin/audit", headers=auth_headers)
+129      assert response.status_code == 200
+130      assert len(response.json()) >= 1
+131
+132
+133 def test_create_operator_and_forbidden_admin_access(client, auth_headers):
+
+                                           15
+134      response = client.post(
+135          "/api/users",
+136          json={
+137              "email": "operator@ecopulse.ua",
+138              "full_name": "Оператор Тестовий",
+139              "password": "Operator123!",
+140              "role": "operator",
+141          },
+142          headers=auth_headers,
+143      )
+144      assert response.status_code == 201, response.text
+145
+146      token = client.post(
+147          "/api/auth/token",
+148          json={"email": "operator@ecopulse.ua", "password": "Operator123!"},
+149      ).json()["access_token"]
+150      response = client.get("/api/admin/stats", headers={"Authorization": f"Bearer
+{token}"})
+151 ... (продовження у додатку)
+
+
+
+
+                                           16
+            ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
+
+     Відеозапис               функціонального      тестування:
+https://www.youtube.com/watch?v=________________
+
+
+
+
+                                  17
+

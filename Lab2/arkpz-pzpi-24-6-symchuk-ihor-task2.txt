@@ -1,0 +1,1087 @@
+             МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ
+ХАРКІВСЬКИЙ НАЦІОНАЛЬНИЙ УНІВЕРСИТЕТ РАДІОЕЛЕКТРОНІКИ
+                     Факультет комп'ютерних наук
+                    Кафедра програмної інженерії
+
+
+
+
+                              ЗВІТ
+                    до лабораторної роботи № 2
+з дисципліни «Аналіз та рефакторинг коду програмного забезпечення»
+  на тему: «Розробка бази даних для серверної частини програмної
+      системи та прикладного програмного інтерфейсу (API)»
+
+
+
+
+                                                                Виконав:
+                                                 студент групи ПЗПІ-24-6
+                                               Симчук Ігор Олександрович
+
+                                                               Перевірив:
+                                     викладач кафедри програмної інженерії
+
+
+
+
+                            Харків - 2026
+
+
+
+
+                                 1
+                             1 МЕТА РОБОТИ
+
+      Ознайомитися з процесом розробки серверної частини програмної
+системи,
+включаючи проєктування бази даних, розробку API для взаємодії з клієнтами
+та перевірку їхньої взаємодії; оволодіти методами проєктування UML та
+ER-діаграм, розробки БД, програмної реалізації API і роботи з Git.
+
+                 2 КОРОТКІ ТЕОРЕТИЧНІ ВІДОМОСТІ
+
+      Реляційна модель даних описує предметну область через відношення
+(таблиці), кортежі (рядки) та атрибути (стовпці). Кожне відношення має
+первинний ключ, який однозначно ідентифікує кортеж, а зовнішні ключі
+забезпечують цілісність зв'язків між таблицями. Для системи моніторингу
+енергоспоживання ключовими сутностями є будівля, пристрій обліку та
+вимірювання.
+      Нормалізація даних послідовно усуває надлишковість і аномалії
+вставлення, оновлення та видалення. Перша нормальна форма вимагає
+атомарності значень, друга - повної залежності неключових атрибутів від
+усього складеного ключа, третя - відсутності транзитивних залежностей.
+Схема EcoPulse приведена до третьої нормальної форми: вимірювання
+зберігають лише зовнішній ключ на пристрій, а характеристики пристрою
+винесено в окрему таблицю.
+      Об'єктно-реляційне відображення (ORM) дозволяє працювати з
+таблицями як з класами Python. SQLAlchemy 2.0 надає декларативні моделі,
+типізовані анотації Mapped і сесії з керуванням транзакціями. ORM зменшує
+кількість ручного SQL, але не скасовує потреби в індексах і аналізі планів
+запитів.
+      REST API будується навколо ресурсів і стандартних HTTP-методів.
+FastAPI поєднує маршрутизацію, валідацію через Pydantic v2 та автоматичну
+OpenAPI-документацію. Для кожного ресурсу визначено операції створення,
+
+
+                                      2
+читання, оновлення та видалення, а помилки повертаються у форматі JSON із
+коректним HTTP-статусом.
+      Автентифікація побудована на JWT: після перевірки пароля сервер
+видає підписаний токен із строком дії, а клієнт передає його в заголовку
+Authorization. Рольова модель передбачає адміністратора, аналітика та
+оператора; перевірка ролей виконується залежністю FastAPI до виконання
+бізнес-логіки.
+      Продуктивність вибірок забезпечується індексами за зовнішніми
+ключами та часовими мітками. Для таблиці measurements індекс за
+measured_at дозволяє швидко будувати добові та місячні агрегати, а
+складений індекс (device_id, measured_at) - будувати профіль конкретного
+пристрою.
+
+                 3 ПОСТАНОВКА ЗАВДАННЯ (ВАРІАНТ 14)
+
+      Спроєктувати архітектуру серверної частини системи EcoPulse та
+описати моделі предметної області, їхні атрибути й зв'язки.
+      Побудувати UML-діаграму прецедентів, ER-діаграму та діаграму
+структури бази даних.
+      Розробити базу даних із нормалізацією до 1NF-3NF, первинними та
+зовнішніми ключами, обмеженнями цілісності.
+      Реалізувати ORM-рівень (SQLAlchemy 2.0) з CRUD-операціями для
+користувачів, будівель, пристроїв і вимірювань.
+      Розробити REST API (FastAPI) з JWT-автентифікацією, специфікацією
+ендпоінтів, обробкою помилок і модульними тестами взаємодії API з базою
+даних.
+      Оформити звіт за ДСТУ 3008:2015, завантажити PDF у Moodle,
+текстовий звіт і код - у репозиторій GitHub.
+
+
+
+
+                                      3
+            4 ОПИС АРХІТЕКТУРИ ТА ІНЖЕНЕРНИХ РІШЕНЬ
+
+        Застосунок побудовано за багатошаровою схемою: HTTP-маршрути
+приймають       запит,   Pydantic-схеми       виконують   валідацію,   CRUD-шар
+інкапсулює доступ до даних, а SQLAlchemy-моделі описують структуру
+таблиць. Такий поділ відповідає принципу єдиної відповідальності та
+спрощує тестування кожного рівня.
+        Предметна модель містить сім сутностей. Building описує будівлю,
+Device - пристрій обліку, Measurement - вимірювання, Alert - оповіщення,
+User - обліковий запис, AuditLog - журнал дій, Setting - системні параметри.
+Зв'язки між будівлею, пристроєм і вимірюванням мають кратність 1:N, а
+видалення будівлі каскадно видаляє її пристрої та вимірювання.
+        Схема бази даних приведена до третьої нормальної форми. Атрибути
+пристрою не дублюються у вимірюваннях, а зберігаються в таблиці devices;
+вимірювання містять лише зовнішній ключ device_id, часову мітку, значення
+та ознаку якості. Для полів email і serial_number створено унікальні індекси.
+        API складається з восьми груп маршрутів: auth, users, buildings, devices,
+measurements, analytics, alerts і admin. Кожен маршрут повертає типізовану
+схему, а помилки 401, 403, 404 і 409 супроводжуються змістовним
+повідомленням українською мовою.
+        Безпека реалізована через JWT із підписом HS256 та строком дії 120
+хвилин. Паролі зберігаються у вигляді PBKDF2-HMAC-SHA256 із 120 000
+ітерацій і випадковою сіллю. Ролі перевіряються на рівні залежностей, тому
+бізнес-логіка не містить дубльованих перевірок доступу.
+        Для запуску використовується SQLite, а для розгортання - PostgreSQL.
+Рядок         підключення        винесено         в       змінну       середовища
+ECOPULSE_DATABASE_URL, що дозволяє перемикати середовища без
+зміни коду.
+
+
+
+
+                                          4
+Рисунок 4.1 - UML-діаграма прецедентів серверної частини
+
+
+
+
+  Рисунок 4.2 - ER-діаграма предметної області EcoPulse
+
+
+
+
+                           5
+                    Рисунок 4.3 - Структура таблиць бази даних
+
+
+               5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
+
+     Розроблений програмний код успішно проходить інтеграційні тести.
+Підсумковий результат запуску: 12 passed, 1 warning in 1.87s. Тести
+перевіряють автентифікацію, CRUD будівель, створення вимірювань,
+агрегацію     споживання,       пошук          аномалій,           формування    оповіщень,
+адміністративну статистику та розмежування ролей.
+     Перевірено сценарій повного циклу: адміністратор входить у систему,
+створює будівлю та пристрій, передає три вимірювання, отримує добовий
+звіт із сумою 30.5 кВт·год, після чого система формує оповіщення про
+перевищення порогу.
+     Специфікацію API наведено в таблиці 5.1. Усі ендпоінти, крім
+авторизації, вимагають валідного JWT-токена.
+
+     Таблиця 5.1 - Специфікація основних ендпоінтів API
+      Метод                   Шлях                        Доступ             Призначення
+      POST          /api/auth/token                публічний             Отримання JWT за
+                                                                         поштою і паролем
+       GET          /api/buildings                 авторизований         Перелік будівель
+       POST         /api/buildings                 авторизований         Створення будівлі
+       GET          /api/devices                   авторизований         Перелік пристроїв
+       POST         /api/measurements              авторизований         Додавання
+                                                                         вимірювання
+       GET          /api/analytics/                авторизований         Агрегація споживання
+                    consumption
+       GET          /api/analytics/anomalies       авторизований         Пошук аномалій
+       GET          /api/admin/stats               адміністратор         Системна статистика
+
+
+
+
+                                               6
+                                    7 ВИСНОВКИ
+
+            Спроєктовано та реалізовано серверну частину EcoPulse з
+      багатошаровою архітектурою, що розділяє HTTP-інтерфейс, валідацію,
+      бізнес-логіку та доступ до даних.
+            Базу даних приведено до третьої нормальної форми, визначено
+      первинні та зовнішні ключі, унікальні обмеження й індекси для
+      часових вибірок.
+            Реалізовано REST API з 20 маршрутами, JWT-автентифікацією та
+      рольовою моделлю.
+            Інтеграційні тести підтверджують працездатність API та
+      взаємодії з БД: 12 passed, 1 warning in 1.87s.
+            Отримано практичні навички проєктування UML та ER-діаграм,
+      роботи з SQLAlchemy 2.0, Pydantic v2 і FastAPI.
+
+                  8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+
+      1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
+оформлювання. - Київ: ДП УкрНДНЦ, 2016.
+      2. Документація FastAPI. - Режим доступу: https://fastapi.tiangolo.com/
+      3.     Документація         SQLAlchemy     2.0.       -   Режим   доступу:
+https://docs.sqlalchemy.org/en/20/
+      4.      Документація          Pydantic   v2.      -       Режим   доступу:
+https://docs.pydantic.dev/latest/
+      5. Fielding R. Architectural Styles and the Design of Network-based
+Software Architectures. - 2000.
+      6. Методичні вказівки до лабораторних робіт з дисципліни «Аналіз та
+рефакторинг коду програмного забезпечення». - Харків: ХНУРЕ, 2025.
+
+
+
+
+                                           7
+             ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
+
+     Нижче наведено ключові файли програмної реалізації. Повний код
+проєкту разом із тестами та інструкцією запуску подано в архіві та
+репозиторії GitHub.
+
+Файл: app/models.py
+  1 """Моделі предметної області EcoPulse."""
+  2 from __future__ import annotations
+  3
+  4 import datetime as dt
+  5 from typing import Optional
+  6
+  7 from sqlalchemy import (
+  8      Boolean,
+  9      DateTime,
+ 10      Float,
+ 11      ForeignKey,
+ 12      Integer,
+ 13      String,
+ 14      Text,
+ 15      UniqueConstraint,
+ 16      func,
+ 17 )
+ 18 from sqlalchemy.orm import Mapped, mapped_column, relationship
+ 19
+ 20 from app.database import Base
+ 21
+ 22
+ 23 def utcnow() -> dt.datetime:
+ 24      return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+ 25
+ 26
+ 27 class User(Base):
+ 28      __tablename__ = "users"
+ 29
+ 30      id: Mapped[int] = mapped_column(Integer, primary_key=True)
+ 31      email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False,
+index=True)
+ 32      full_name: Mapped[str] = mapped_column(String(255), nullable=False)
+ 33      hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+ 34      role: Mapped[str] = mapped_column(String(32), nullable=False,
+default="operator")
+ 35      is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+ 36      created_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
+default=utcnow)
+ 37
+ 38      audit_events: Mapped[list[AuditLog]] = relationship(back_populates="user")
+ 39
+ 40
+ 41 class Building(Base):
+ 42      __tablename__ = "buildings"
+ 43
+ 44      id: Mapped[int] = mapped_column(Integer, primary_key=True)
+ 45      name: Mapped[str] = mapped_column(String(255), nullable=False)
+ 46      address: Mapped[str] = mapped_column(String(255), nullable=False)
+ 47      city: Mapped[str] = mapped_column(String(128), nullable=False, default="Харків")
+ 48      timezone: Mapped[str] = mapped_column(String(64), nullable=False,
+default="Europe/Kyiv")
+ 49      area_m2: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+ 50      created_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
+default=utcnow)
+ 51
+ 52      devices: Mapped[list[Device]] = relationship(
+ 53          back_populates="building", cascade="all, delete-orphan"
+ 54      )
+ 55      alerts: Mapped[list[Alert]] = relationship(
+
+
+                                            8
+ 56           back_populates="building", cascade="all, delete-orphan"
+ 57      )
+ 58
+ 59
+ 60 class Device(Base):
+ 61      __tablename__ = "devices"
+ 62      __table_args__ = (UniqueConstraint("serial_number", name="uq_device_serial"),)
+ 63
+ 64      id: Mapped[int] = mapped_column(Integer, primary_key=True)
+ 65      building_id: Mapped[int] = mapped_column(ForeignKey("buildings.id",
+ondelete="CASCADE"))
+ 66      serial_number: Mapped[str] = mapped_column(String(128), nullable=False)
+ 67      device_type: Mapped[str] = mapped_column(String(64), nullable=False,
+default="meter")
+ 68      unit: Mapped[str] = mapped_column(String(16), nullable=False, default="kWh")
+ 69      status: Mapped[str] = mapped_column(String(32), nullable=False,
+default="active")
+ 70      installed_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
+default=utcnow)
+ 71      last_seen_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime,
+nullable=True)
+ 72
+ 73      building: Mapped[Building] = relationship(back_populates="devices")
+ 74      measurements: Mapped[list[Measurement]] = relationship(
+ 75           back_populates="device", cascade="all, delete-orphan"
+ 76      )
+ 77      alerts: Mapped[list[Alert]] = relationship(back_populates="device")
+ 78
+ 79
+ 80 class Measurement(Base):
+ 81      __tablename__ = "measurements"
+ 82
+ 83      id: Mapped[int] = mapped_column(Integer, primary_key=True)
+ 84      device_id: Mapped[int] = mapped_column(ForeignKey("devices.id",
+ondelete="CASCADE"))
+ 85      measured_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
+default=utcnow, index=True)
+ 86      value: Mapped[float] = mapped_column(Float, nullable=False)
+ 87      quality_flag: Mapped[str] = mapped_column(String(16), nullable=False,
+default="ok")
+ 88
+ 89      device: Mapped[Device] = relationship(back_populates="measurements")
+ 90
+ 91
+ 92 class Alert(Base):
+ 93      __tablename__ = "alerts"
+ 94
+ 95      id: Mapped[int] = mapped_column(Integer, primary_key=True)
+ 96      building_id: Mapped[int] = mapped_column(ForeignKey("buildings.id",
+ondelete="CASCADE"))
+ 97      device_id: Mapped[Optional[int]] = mapped_column(ForeignKey("devices.id",
+ondelete="SET NULL"))
+ 98      rule_type: Mapped[str] = mapped_column(String(64), nullable=False)
+ 99      severity: Mapped[str] = mapped_column(String(16), nullable=False,
+default="warning")
+100      message: Mapped[str] = mapped_column(Text, nullable=False)
+101      created_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
+default=utcnow)
+102      resolved_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime,
+nullable=True)
+103
+104      building: Mapped[Building] = relationship(back_populates="alerts")
+105      device: Mapped[Optional[Device]] = relationship(back_populates="alerts")
+106
+107
+108 class AuditLog(Base):
+109      __tablename__ = "audit_log"
+110
+111      id: Mapped[int] = mapped_column(Integer, primary_key=True)
+112      user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id",
+ondelete="SET NULL"))
+113      action: Mapped[str] = mapped_column(String(96), nullable=False)
+114      entity: Mapped[str] = mapped_column(String(64), nullable=False)
+115      entity_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+116      details: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+                                            9
+117      created_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
+default=utcnow, index=True)
+118
+119      user: Mapped[Optional[User]] = relationship(back_populates="audit_events")
+120
+121 ... (продовження у додатку)
+
+
+
+
+Файл: app/schemas.py
+  1   """Pydantic-схеми запитів і відповідей."""
+  2   from __future__ import annotations
+  3
+  4   import datetime as dt
+  5   from typing import Literal, Optional
+  6
+  7   from pydantic import BaseModel, ConfigDict, EmailStr, Field
+  8
+  9
+ 10   class ORMModel(BaseModel):
+ 11       model_config = ConfigDict(from_attributes=True)
+ 12
+ 13
+ 14   class Token(BaseModel):
+ 15       access_token: str
+ 16       token_type: str = "bearer"
+ 17
+ 18
+ 19   class UserCreate(BaseModel):
+ 20       email: EmailStr
+ 21       full_name: str = Field(min_length=3, max_length=255)
+ 22       password: str = Field(min_length=8, max_length=128)
+ 23       role: Literal["admin", "analyst", "operator"] = "operator"
+ 24
+ 25
+ 26   class UserUpdate(BaseModel):
+ 27       full_name: Optional[str] = Field(default=None, min_length=3, max_length=255)
+ 28       role: Optional[Literal["admin", "analyst", "operator"]] = None
+ 29       is_active: Optional[bool] = None
+ 30
+ 31
+ 32   class UserOut(ORMModel):
+ 33       id: int
+ 34       email: EmailStr
+ 35       full_name: str
+ 36       role: str
+ 37       is_active: bool
+ 38       created_at: dt.datetime
+ 39
+ 40
+ 41   class BuildingCreate(BaseModel):
+ 42       name: str = Field(min_length=2, max_length=255)
+ 43       address: str = Field(min_length=3, max_length=255)
+ 44       city: str = Field(default="Харків", max_length=128)
+ 45       timezone: str = Field(default="Europe/Kyiv", max_length=64)
+ 46       area_m2: float = Field(default=0.0, ge=0.0)
+ 47
+ 48
+ 49   class BuildingUpdate(BaseModel):
+ 50       name: Optional[str] = Field(default=None, min_length=2, max_length=255)
+ 51       address: Optional[str] = Field(default=None, min_length=3, max_length=255)
+ 52       city: Optional[str] = None
+ 53       area_m2: Optional[float] = Field(default=None, ge=0.0)
+ 54
+ 55
+ 56   class BuildingOut(ORMModel):
+ 57       id: int
+ 58       name: str
+ 59       address: str
+ 60       city: str
+ 61       timezone: str
+ 62       area_m2: float
+
+                                             10
+ 63       created_at: dt.datetime
+ 64
+ 65
+ 66   class DeviceCreate(BaseModel):
+ 67       building_id: int
+ 68       serial_number: str = Field(min_length=3, max_length=128)
+ 69       device_type: Literal["meter", "sensor", "gateway"] = "meter"
+ 70       unit: str = Field(default="kWh", max_length=16)
+ 71
+ 72
+ 73   class DeviceOut(ORMModel):
+ 74       id: int
+ 75       building_id: int
+ 76       serial_number: str
+ 77       device_type: str
+ 78       unit: str
+ 79       status: str
+ 80       installed_at: dt.datetime
+ 81       last_seen_at: Optional[dt.datetime]
+ 82
+ 83
+ 84   class MeasurementCreate(BaseModel):
+ 85       device_id: int
+ 86       value: float
+ 87       measured_at: Optional[dt.datetime] = None
+ 88       quality_flag: Literal["ok", "estimated", "invalid"] = "ok"
+ 89
+ 90
+ 91   class MeasurementOut(ORMModel):
+ 92       id: int
+ 93       device_id: int
+ 94       measured_at: dt.datetime
+ 95       value: float
+ 96       quality_flag: str
+ 97
+ 98
+ 99   class MeasurementBatch(BaseModel):
+100       items: list[MeasurementCreate] = Field(min_length=1, max_length=1000)
+101
+102
+103   class AlertOut(ORMModel):
+104       id: int
+105       building_id: int
+106       device_id: Optional[int]
+107       rule_type: str
+108       severity: str
+109       message: str
+110       created_at: dt.datetime
+111   ... (продовження у додатку)
+
+
+
+
+Файл: app/crud.py
+  1   """CRUD-операції рівня доступу до даних."""
+  2   from __future__ import annotations
+  3
+  4   import datetime as dt
+  5   from typing import Optional, Sequence
+  6
+  7   from sqlalchemy import select
+  8   from sqlalchemy.orm import Session
+  9
+ 10   from app import models, schemas
+ 11   from app.security import hash_password
+ 12
+ 13
+ 14   def create_user(db: Session, payload: schemas.UserCreate) -> models.User:
+ 15       user = models.User(
+ 16           email=str(payload.email).lower(),
+ 17           full_name=payload.full_name,
+ 18           hashed_password=hash_password(payload.password),
+ 19           role=payload.role,
+
+                                               11
+ 20      )
+ 21      db.add(user)
+ 22      db.commit()
+ 23      db.refresh(user)
+ 24      return user
+ 25
+ 26
+ 27 def get_user_by_email(db: Session, email: str) -> Optional[models.User]:
+ 28      return db.scalar(select(models.User).where(models.User.email == email.lower()))
+ 29
+ 30
+ 31 def list_users(db: Session) -> Sequence[models.User]:
+ 32      return db.scalars(select(models.User).order_by(models.User.id)).all()
+ 33
+ 34
+ 35 def create_building(db: Session, payload: schemas.BuildingCreate) ->
+models.Building:
+ 36      building = models.Building(**payload.model_dump())
+ 37      db.add(building)
+ 38      db.commit()
+ 39      db.refresh(building)
+ 40      return building
+ 41
+ 42
+ 43 def list_buildings(db: Session) -> Sequence[models.Building]:
+ 44      return db.scalars(select(models.Building).order_by(models.Building.id)).all()
+ 45
+ 46
+ 47 def get_building(db: Session, building_id: int) -> Optional[models.Building]:
+ 48      return db.get(models.Building, building_id)
+ 49
+ 50
+ 51 def update_building(
+ 52      db: Session, building: models.Building, payload: schemas.BuildingUpdate
+ 53 ) -> models.Building:
+ 54      for field, value in payload.model_dump(exclude_unset=True).items():
+ 55          setattr(building, field, value)
+ 56      db.commit()
+ 57      db.refresh(building)
+ 58      return building
+ 59
+ 60
+ 61 def delete_building(db: Session, building: models.Building) -> None:
+ 62      db.delete(building)
+ 63      db.commit()
+ 64
+ 65
+ 66 def create_device(db: Session, payload: schemas.DeviceCreate) -> models.Device:
+ 67      device = models.Device(**payload.model_dump())
+ 68      db.add(device)
+ 69      db.commit()
+ 70      db.refresh(device)
+ 71      return device
+ 72
+ 73
+ 74 def list_devices(db: Session, building_id: Optional[int] = None) ->
+Sequence[models.Device]:
+ 75      stmt = select(models.Device).order_by(models.Device.id)
+ 76      if building_id is not None:
+ 77          stmt = stmt.where(models.Device.building_id == building_id)
+ 78      return db.scalars(stmt).all()
+ 79
+ 80
+ 81 def get_device(db: Session, device_id: int) -> Optional[models.Device]:
+ 82      return db.get(models.Device, device_id)
+ 83
+ 84
+ 85 def create_measurement(db: Session, payload: schemas.MeasurementCreate) ->
+models.Measurement:
+ 86      device = get_device(db, payload.device_id)
+ 87      if device is None:
+ 88          raise ValueError("Пристрій не знайдено")
+ 89      measured_at = payload.measured_at or
+dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+ 90      measurement = models.Measurement(
+
+                                           12
+ 91          device_id=payload.device_id,
+ 92          value=payload.value,
+ 93          measured_at=measured_at,
+ 94          quality_flag=payload.quality_flag,
+ 95      )
+ 96      device.last_seen_at = measured_at
+ 97      db.add(measurement)
+ 98      db.commit()
+ 99      db.refresh(measurement)
+100      return measurement
+101
+102
+103 def list_measurements(
+104      db: Session,
+105      device_id: Optional[int] = None,
+106      date_from: Optional[dt.datetime] = None,
+107      date_to: Optional[dt.datetime] = None,
+108      limit: int = 500,
+109 ) -> Sequence[models.Measurement]:
+110      stmt =
+select(models.Measurement).order_by(models.Measurement.measured_at.desc()).limit(limit)
+111      if device_id is not None:
+112          stmt = stmt.where(models.Measurement.device_id == device_id)
+113      if date_from is not None:
+114          stmt = stmt.where(models.Measurement.measured_at >= date_from)
+115      if date_to is not None:
+116          stmt = stmt.where(models.Measurement.measured_at <= date_to)
+117      return db.scalars(stmt).all()
+
+
+
+
+Файл: app/security.py
+  1 """Хешування паролів, JWT-токени та перевірка ролей."""
+  2 from __future__ import annotations
+  3
+  4 import datetime as dt
+  5 import hashlib
+  6 import hmac
+  7 import os
+  8 from typing import Annotated
+  9
+ 10 from fastapi import Depends, HTTPException, status
+ 11 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+ 12 from jose import JWTError, jwt
+ 13 from sqlalchemy import select
+ 14 from sqlalchemy.orm import Session
+ 15
+ 16 from app.config import ACCESS_TOKEN_EXPIRE_MINUTES, ALGORITHM, SECRET_KEY
+ 17 from app.database import get_db
+ 18 from app.models import User
+ 19
+ 20 PBKDF2_ITERATIONS = 120_000
+ 21 bearer_scheme = HTTPBearer(auto_error=False)
+ 22
+ 23
+ 24 def hash_password(password: str, salt: bytes | None = None) -> str:
+ 25      salt = salt or os.urandom(16)
+ 26      digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt,
+PBKDF2_ITERATIONS)
+ 27      return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt.hex()}${digest.hex()}"
+ 28
+ 29
+ 30 def verify_password(password: str, stored: str) -> bool:
+ 31      try:
+ 32           algorithm, iterations, salt_hex, digest_hex = stored.split("$")
+ 33           if algorithm != "pbkdf2_sha256":
+ 34               return False
+ 35           digest = hashlib.pbkdf2_hmac(
+ 36               "sha256", password.encode("utf-8"), bytes.fromhex(salt_hex),
+int(iterations)
+ 37           )
+ 38           return hmac.compare_digest(digest.hex(), digest_hex)
+
+                                           13
+ 39      except (ValueError, TypeError):
+ 40           return False
+ 41
+ 42
+ 43 def create_access_token(subject: str, role: str) -> str:
+ 44      expires = dt.datetime.now(dt.timezone.utc) +
+dt.timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+ 45      payload = {"sub": subject, "role": role, "exp": expires}
+ 46      return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+ 47
+ 48
+ 49 def decode_token(token: str) -> dict:
+ 50      try:
+ 51           return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+ 52      except JWTError as exc:
+ 53           raise HTTPException(
+ 54               status_code=status.HTTP_401_UNAUTHORIZED,
+ 55               detail="Недійсний або протермінований токен",
+ 56               headers={"WWW-Authenticate": "Bearer"},
+ 57           ) from exc
+ 58
+ 59
+ 60 def get_current_user(
+ 61      credentials: Annotated[HTTPAuthorizationCredentials | None,
+Depends(bearer_scheme)],
+ 62      db: Annotated[Session, Depends(get_db)],
+ 63 ) -> User:
+ 64      if credentials is None:
+ 65           raise HTTPException(status_code=401, detail="Потрібна автентифікація")
+ 66      payload = decode_token(credentials.credentials)
+ 67      email = payload.get("sub")
+ 68      user = db.scalar(select(User).where(User.email == email))
+ 69      if user is None or not user.is_active:
+ 70           raise HTTPException(status_code=401, detail="Користувача не знайдено або
+заблоковано")
+ 71      return user
+ 72
+ 73
+ 74 def require_roles(*roles: str):
+ 75      def checker(user: Annotated[User, Depends(get_current_user)]) -> User:
+ 76           if user.role not in roles:
+ 77               raise HTTPException(status_code=403, detail="Недостатньо прав доступу")
+ 78           return user
+ 79
+ 80      return checker
+
+
+
+
+Файл: app/routers/buildings.py
+  1   """CRUD будівель."""
+  2   from typing import Annotated
+  3
+  4   from fastapi import APIRouter, Depends, HTTPException, Response
+  5   from sqlalchemy.orm import Session
+  6
+  7   from app import crud, schemas
+  8   from app.database import get_db
+  9   from app.security import get_current_user
+ 10   from app.services import admin as admin_service
+ 11
+ 12   router = APIRouter(prefix="/api/buildings", tags=["buildings"])
+ 13   CurrentUser = Annotated[object, Depends(get_current_user)]
+ 14
+ 15
+ 16   @router.get("", response_model=list[schemas.BuildingOut])
+ 17   def list_buildings(db: Session = Depends(get_db), _: CurrentUser = None):
+ 18       return crud.list_buildings(db)
+ 19
+ 20
+ 21   @router.post("", response_model=schemas.BuildingOut, status_code=201)
+ 22   def create_building(
+ 23       payload: schemas.BuildingCreate, db: Session = Depends(get_db), user:
+
+                                            14
+CurrentUser = None
+ 24 ):
+ 25      building = crud.create_building(db, payload)
+ 26      admin_service.write_audit(db, user.id, "create", "building", building.id,
+building.name)
+ 27      return building
+ 28
+ 29
+ 30 @router.get("/{building_id}", response_model=schemas.BuildingOut)
+ 31 def get_building(building_id: int, db: Session = Depends(get_db), _: CurrentUser =
+None):
+ 32      building = crud.get_building(db, building_id)
+ 33      if building is None:
+ 34          raise HTTPException(status_code=404, detail="Будівлю не знайдено")
+ 35      return building
+ 36
+ 37
+ 38 @router.patch("/{building_id}", response_model=schemas.BuildingOut)
+ 39 def update_building(
+ 40      building_id: int,
+ 41      payload: schemas.BuildingUpdate,
+ 42      db: Session = Depends(get_db),
+ 43      user: CurrentUser = None,
+ 44 ):
+ 45      building = crud.get_building(db, building_id)
+ 46      if building is None:
+ 47          raise HTTPException(status_code=404, detail="Будівлю не знайдено")
+ 48      updated = crud.update_building(db, building, payload)
+ 49      admin_service.write_audit(db, user.id, "update", "building", building_id)
+ 50      return updated
+ 51
+ 52
+ 53 @router.delete("/{building_id}", status_code=204)
+ 54 def delete_building(building_id: int, db: Session = Depends(get_db), user:
+CurrentUser = None):
+ 55      building = crud.get_building(db, building_id)
+ 56      if building is None:
+ 57          raise HTTPException(status_code=404, detail="Будівлю не знайдено")
+ 58      crud.delete_building(db, building)
+ 59      admin_service.write_audit(db, user.id, "delete", "building", building_id)
+ 60      return Response(status_code=204)
+
+
+
+
+Файл: app/routers/analytics.py
+  1   """Аналітика споживання та аномалій."""
+  2   from datetime import date, timedelta
+  3   from typing import Annotated
+  4
+  5   from fastapi import APIRouter, Depends, HTTPException, Query
+  6   from sqlalchemy.orm import Session
+  7
+  8   from app import crud, schemas
+  9   from app.database import get_db
+ 10   from app.security import get_current_user
+ 11   from app.services import analytics
+ 12
+ 13   router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+ 14   CurrentUser = Annotated[object, Depends(get_current_user)]
+ 15
+ 16
+ 17   @router.get("/consumption", response_model=schemas.ConsumptionReport)
+ 18   def consumption(
+ 19       building_id: int,
+ 20       date_from: date | None = None,
+ 21       date_to: date | None = None,
+ 22       period: str = Query(default="day", pattern="^(hour|day|month)$"),
+ 23       db: Session = Depends(get_db),
+ 24       _: CurrentUser = None,
+ 25   ):
+ 26       if crud.get_building(db, building_id) is None:
+ 27           raise HTTPException(status_code=404, detail="Будівлю не знайдено")
+
+                                            15
+ 28      date_to = date_to or date.today()
+ 29      date_from = date_from or (date_to - timedelta(days=7))
+ 30      return analytics.consumption_report(db, building_id, date_from, date_to, period)
+ 31
+ 32
+ 33   @router.get("/anomalies", response_model=list[schemas.AnomalyOut])
+ 34   def anomalies(
+ 35       device_id: int,
+ 36       threshold: float = Query(default=3.0, ge=0.5, le=10.0),
+ 37       db: Session = Depends(get_db),
+ 38       _: CurrentUser = None,
+ 39   ):
+ 40       if crud.get_device(db, device_id) is None:
+ 41           raise HTTPException(status_code=404, detail="Пристрій не знайдено")
+ 42       return analytics.detect_anomalies(db, device_id, threshold)
+ 43
+ 44
+ 45   @router.get("/profile/{building_id}")
+ 46   def load_profile(
+ 47       building_id: int,
+ 48       days: int = Query(default=7, ge=1, le=90),
+ 49       db: Session = Depends(get_db),
+ 50       _: CurrentUser = None,
+ 51   ):
+ 52       if crud.get_building(db, building_id) is None:
+ 53           raise HTTPException(status_code=404, detail="Будівлю не знайдено")
+ 54       return analytics.building_load_profile(db, building_id, days)
+
+
+
+
+Файл: main.py
+  1 """Точка входу FastAPI-застосунку EcoPulse."""
+  2 from contextlib import asynccontextmanager
+  3 from pathlib import Path
+  4
+  5 from fastapi import FastAPI
+  6 from fastapi.responses import FileResponse
+  7 from fastapi.staticfiles import StaticFiles
+  8
+  9 from app import crud, schemas
+ 10 from app.database import SessionLocal, init_db
+ 11 from app.routers import admin, alerts, analytics, auth, buildings, devices,
+measurements, users
+ 12
+ 13 WEB_DIR = Path(__file__).resolve().parent / "web"
+ 14
+ 15
+ 16 def seed_default_admin() -> None:
+ 17      db = SessionLocal()
+ 18      try:
+ 19           if crud.get_user_by_email(db, "admin@ecopulse.ua") is None:
+ 20               crud.create_user(
+ 21                   db,
+ 22                   schemas.UserCreate(
+ 23                       email="admin@ecopulse.ua",
+ 24                       full_name="Адміністратор EcoPulse",
+ 25                       password="Admin12345!",
+ 26                       role="admin",
+ 27                   ),
+ 28               )
+ 29      finally:
+ 30           db.close()
+ 31
+ 32
+ 33 @asynccontextmanager
+ 34 async def lifespan(_: FastAPI):
+ 35      init_db()
+ 36      seed_default_admin()
+ 37      yield
+ 38
+ 39
+ 40 app = FastAPI(
+
+                                            16
+ 41       title="EcoPulse API",
+ 42       version="1.0.0",
+ 43       description="Серверна частина платформи моніторингу енергоспоживання будівель",
+ 44       lifespan=lifespan,
+ 45   )
+ 46
+ 47   app.include_router(auth.router)
+ 48   app.include_router(users.router)
+ 49   app.include_router(buildings.router)
+ 50   app.include_router(devices.router)
+ 51   app.include_router(measurements.router)
+ 52   app.include_router(analytics.router)
+ 53   app.include_router(alerts.router)
+ 54   app.include_router(admin.router)
+ 55
+ 56   app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+ 57
+ 58
+ 59   @app.get("/", include_in_schema=False)
+ 60   def dashboard():
+ 61       return FileResponse(WEB_DIR / "index.html")
+ 62
+ 63
+ 64   @app.get("/health")
+ 65   def health() -> dict:
+ 66       return {"status": "ok", "service": "ecopulse-api", "version": app.version}
+
+
+
+
+Файл: tests/test_api.py
+  1 """Інтеграційні тести API та взаємодії з базою даних."""
+  2 import datetime as dt
+  3
+  4 from fastapi.testclient import TestClient
+  5
+  6
+  7 def create_building(client: TestClient, headers: dict, name: str = "Корпус А") ->
+int:
+  8      response = client.post(
+  9          "/api/buildings",
+ 10          json={"name": name, "address": "вул. Науки, 14", "city": "Харків",
+"area_m2": 1200.5},
+ 11          headers=headers,
+ 12      )
+ 13      assert response.status_code == 201, response.text
+ 14      return response.json()["id"]
+ 15
+ 16
+ 17 def create_device(client: TestClient, headers: dict, building_id: int, serial: str =
+"MTR-001") -> int:
+ 18      response = client.post(
+ 19          "/api/devices",
+ 20          json={"building_id": building_id, "serial_number": serial, "device_type":
+"meter", "unit": "kWh"},
+ 21          headers=headers,
+ 22      )
+ 23      assert response.status_code == 201, response.text
+ 24      return response.json()["id"]
+ 25
+ 26
+ 27 def test_health(client):
+ 28      response = client.get("/health")
+ 29      assert response.status_code == 200
+ 30      assert response.json()["status"] == "ok"
+ 31
+ 32
+ 33 def test_auth_required(client):
+ 34      assert client.get("/api/buildings").status_code == 401
+ 35
+ 36
+ 37 def test_login_and_me(client, auth_headers):
+ 38      response = client.get("/api/auth/me", headers=auth_headers)
+
+                                            17
+ 39      assert response.status_code == 200
+ 40      assert response.json()["role"] == "admin"
+ 41
+ 42
+ 43 def test_building_crud(client, auth_headers):
+ 44      building_id = create_building(client, auth_headers)
+ 45      response = client.get(f"/api/buildings/{building_id}", headers=auth_headers)
+ 46      assert response.status_code == 200
+ 47      assert response.json()["name"] == "Корпус А"
+ 48
+ 49      response = client.patch(
+ 50          f"/api/buildings/{building_id}", json={"area_m2": 1500.0},
+headers=auth_headers
+ 51      )
+ 52      assert response.status_code == 200
+ 53      assert response.json()["area_m2"] == 1500.0
+ 54
+ 55      response = client.delete(f"/api/buildings/{building_id}", headers=auth_headers)
+ 56      assert response.status_code == 204
+ 57
+ 58
+ 59 def test_measurement_and_consumption(client, auth_headers):
+ 60      building_id = create_building(client, auth_headers, "Корпус Б")
+ 61      device_id = create_device(client, auth_headers, building_id, "MTR-002")
+ 62      now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+ 63      for value in (10.0, 12.5, 8.0):
+ 64          response = client.post(
+ 65               "/api/measurements",
+ 66               json={"device_id": device_id, "value": value, "measured_at":
+now.isoformat()},
+ 67               headers=auth_headers,
+ 68          )
+ 69          assert response.status_code == 201, response.text
+ 70
+ 71      response = client.get(
+ 72          "/api/analytics/consumption",
+ 73          params={
+ 74               "building_id": building_id,
+ 75               "date_from": now.date().isoformat(),
+ 76               "date_to": now.date().isoformat(),
+ 77               "period": "day",
+ 78          },
+ 79          headers=auth_headers,
+ 80      )
+ 81      assert response.status_code == 200, response.text
+ 82      assert response.json()["total_kwh"] == 30.5
+ 83      assert response.json()["points"][0]["samples"] == 3
+ 84
+ 85
+ 86 def test_anomaly_detection(client, auth_headers):
+ 87      building_id = create_building(client, auth_headers, "Корпус В")
+ 88      device_id = create_device(client, auth_headers, building_id, "MTR-003")
+ 89      now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+ 90      for value in [10.0] * 10 + [100.0]:
+ 91          client.post(
+ 92               "/api/measurements",
+ 93               json={"device_id": device_id, "value": value, "measured_at":
+now.isoformat()},
+ 94               headers=auth_headers,
+ 95          )
+ 96      response = client.get(
+ 97          "/api/analytics/anomalies", params={"device_id": device_id, "threshold":
+2.0}, headers=auth_headers
+ 98      )
+ 99      assert response.status_code == 200
+100      assert any(item["value"] == 100.0 for item in response.json())
+101
+102
+103 def test_alerts_evaluate_and_resolve(client, auth_headers):
+104      building_id = create_building(client, auth_headers, "Корпус Г")
+105      device_id = create_device(client, auth_headers, building_id, "MTR-004")
+106      now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+107      client.post(
+108          "/api/measurements",
+109          json={"device_id": device_id, "value": 80.0, "measured_at":
+
+                                           18
+now.isoformat()},
+110          headers=auth_headers,
+111      )
+112      response = client.post(f"/api/alerts/evaluate/{building_id}",
+headers=auth_headers)
+113      assert response.status_code == 200
+114      alerts = response.json()
+115      assert any(item["rule_type"] == "high_daily_load" for item in alerts)
+116
+117      alert_id = alerts[0]["id"]
+118      response = client.post(f"/api/alerts/{alert_id}/resolve", headers=auth_headers)
+119      assert response.status_code == 200
+120      assert response.json()["resolved_at"] is not None
+121
+122
+123 def test_admin_stats_and_audit(client, auth_headers):
+124      response = client.get("/api/admin/stats", headers=auth_headers)
+125      assert response.status_code == 200
+126      assert response.json()["users"] >= 1
+127
+128      response = client.get("/api/admin/audit", headers=auth_headers)
+129      assert response.status_code == 200
+130      assert len(response.json()) >= 1
+131
+132
+133 def test_create_operator_and_forbidden_admin_access(client, auth_headers):
+134      response = client.post(
+135          "/api/users",
+136          json={
+137               "email": "operator@ecopulse.ua",
+138               "full_name": "Оператор Тестовий",
+139               "password": "Operator123!",
+140               "role": "operator",
+141 ... (продовження у додатку)
+
+
+
+
+                                           19
+            ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
+
+     Відеозапис               функціонального      тестування:
+https://www.youtube.com/watch?v=________________
+
+
+
+
+                                  20
+
