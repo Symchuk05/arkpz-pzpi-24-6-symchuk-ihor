@@ -1,4 +1,3 @@
-"""Інтеграційні тести API та взаємодії з базою даних."""
 import datetime as dt
 
 from fastapi.testclient import TestClient

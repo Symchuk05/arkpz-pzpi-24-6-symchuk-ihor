@@ -1,4 +1,3 @@
-"""Модель давачів IoT-клієнта."""
 from __future__ import annotations
 
 import math
@@ -13,7 +12,6 @@ class SensorReading:
 
 
 class EnergyMeter:
-    """Детермінований генератор миттєвого споживання для демонстрації."""
 
     def __init__(self, base_load: float = 12.0, amplitude: float = 4.0, seed: int = 14):
         self.base_load = base_load

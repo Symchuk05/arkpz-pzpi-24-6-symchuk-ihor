@@ -1,4 +1,3 @@
-"""Точка входу FastAPI-застосунку EcoPulse."""
 from contextlib import asynccontextmanager
 from pathlib import Path
 

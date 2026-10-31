@@ -1,4 +1,3 @@
-"""Аналітика споживання та аномалій."""
 from datetime import date, timedelta
 from typing import Annotated
 

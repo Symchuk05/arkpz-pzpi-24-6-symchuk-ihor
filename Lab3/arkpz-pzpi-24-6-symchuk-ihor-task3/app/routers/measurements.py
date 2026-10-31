@@ -1,4 +1,3 @@
-"""Приймання та перегляд вимірювань."""
 from datetime import datetime
 from typing import Annotated, Optional
 

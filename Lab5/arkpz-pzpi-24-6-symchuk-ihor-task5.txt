@@ -14,12 +14,12 @@
 
 
 
-                                                                Виконав:
-                                                 студент групи ПЗПІ-24-6
-                                               Симчук Ігор Олександрович
+                                                                 Виконав:
+                                                  студент групи ПЗПІ-24-6
+                                                Симчук Ігор Олександрович
 
-                                                                Перевірив:
-                            ст. викладач кафедри ПІ Сокорчук Ігор Петрович
+                                                                 Перевірив:
+                                      ст. викладач кафедри ПІ Дашенков Д.С.
 
 
 
@@ -115,7 +115,7 @@ API та веб-панелі; порт PostgreSQL не публікується.
                5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
 
       Інтеграційні тести підтверджують працездатність системи: 12 passed, 1
-warning in 1.79s.
+warning in 1.80s.
       Конфігурацію Docker Compose перевірено командою docker compose
 config: успішно. Визначено сервіси api, db та iot, том ecopulse_pg, healthcheck
 PostgreSQL і залежності запуску.
@@ -132,48 +132,56 @@ HTTP 401.
 
 
                                          4
-          1       Конфігурація           docker compose         Валідний YAML      Пройдено
-                  Compose                config
-          2       Healthcheck API        GET /health            status=ok          Пройдено
-          3       Статична панель        GET /                  HTTP 200           Пройдено
-          4       Захищений              GET /api/buildings     HTTP 401           Пройдено
-                  маршрут                без токена
-          5       Інтеграційні тести     python -m pytest -q    12 passed, 1       Пройдено
-                                                                warning in 1.79s
-          6       Порядок запуску        depends_on +           API після          Пройдено
-                                         healthcheck            готовності БД
+         1       Конфігурація           docker compose        Валідний YAML      Пройдено
+                 Compose                config
+         2       Healthcheck API        GET /health           status=ok          Пройдено
+         3       Статична панель        GET /                 HTTP 200           Пройдено
+         4       Захищений              GET /api/buildings    HTTP 401           Пройдено
+                 маршрут                без токена
+         5       Інтеграційні тести     python -m pytest -q   12 passed, 1       Пройдено
+                                                              warning in 1.80s
+         6       Порядок запуску        depends_on +          API після          Пройдено
+                                        healthcheck           готовності БД
 
 
 
 
-                                        7 ВИСНОВКИ
+                     Рисунок 5.1 - Перевірка розгортання та тестів
 
-             Розгорнуто серверну частину, PostgreSQL і IoT-клієнт у
-      контейнерах Docker.
-             Налаштовано мережу, змінні середовища, том даних, healthcheck
-      і порядок запуску.
-             Перевірено працездатність API, веб-панелі та тестів: 12 passed, 1
-      warning in 1.79s.
-             Побудовано схему розгортання та компонентну діаграму
-      системи.
-             Отримано навички контейнеризації, оркестрації та перевірки
-      готовності сервісів.
 
-                   8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+                                       7 ВИСНОВКИ
 
-      1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
+            Розгорнуто серверну частину, PostgreSQL і IoT-клієнт у
+     контейнерах Docker.
+            Налаштовано мережу, змінні середовища, том даних, healthcheck
+     і порядок запуску.
+            Перевірено працездатність API, веб-панелі та тестів: 12 passed, 1
+     warning in 1.80s.
+            Побудовано схему розгортання та компонентну діаграму
+     системи.
+            Отримано навички контейнеризації, оркестрації та перевірки
+     готовності сервісів.
+
+                  8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+
+     1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
 оформлювання. - Київ: ДП УкрНДНЦ, 2016.
-      2. Документація Docker. - Режим доступу: https://docs.docker.com/
-      3.      Документація             Docker         Compose.          -      Режим     доступу:
+     2. Документація Docker. - Режим доступу: https://docs.docker.com/
+     3.      Документація             Docker         Compose.         -      Режим     доступу:
 https://docs.docker.com/compose/
-      4.      Документація             PostgreSQL              16.     -       Режим     доступу:
+
+
+                                                 5
+      4.    Документація       PostgreSQL     16.     -    Режим      доступу:
 https://www.postgresql.org/docs/16/
       5. Документація FastAPI. - Режим доступу: https://fastapi.tiangolo.com/
       6. Методичні вказівки до лабораторних робіт з дисципліни «Аналіз та
 рефакторинг коду програмного забезпечення». - Харків: ХНУРЕ, 2025.
 
-                                                  5
-6
+
+
+
+                                       6
               ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
 
       Нижче наведено ключові файли програмної реалізації. Повний код
@@ -251,75 +259,74 @@ postgresql+psycopg2://ecopulse:ecopulse@db:5432/ecopulse
 
 
 Файл: main.py
-  1 """Точка входу FastAPI-застосунку EcoPulse."""
-  2 from contextlib import asynccontextmanager
-  3 from pathlib import Path
-  4
-  5 from fastapi import FastAPI
-  6 from fastapi.responses import FileResponse
-  7 from fastapi.staticfiles import StaticFiles
-  8
-  9 from app import crud, schemas
- 10 from app.database import SessionLocal, init_db
- 11 from app.routers import admin, alerts, analytics, auth, buildings, devices,
+  1 from contextlib import asynccontextmanager
+  2 from pathlib import Path
+  3
+  4 from fastapi import FastAPI
+  5 from fastapi.responses import FileResponse
+  6 from fastapi.staticfiles import StaticFiles
+  7
+  8 from app import crud, schemas
+  9 from app.database import SessionLocal, init_db
+ 10 from app.routers import admin, alerts, analytics, auth, buildings, devices,
 measurements, users
- 12
- 13 WEB_DIR = Path(__file__).resolve().parent / "web"
+ 11
+ 12 WEB_DIR = Path(__file__).resolve().parent / "web"
+ 13
  14
- 15
- 16 def seed_default_admin() -> None:
- 17      db = SessionLocal()
- 18      try:
- 19           if crud.get_user_by_email(db, "admin@ecopulse.ua") is None:
- 20               crud.create_user(
- 21                   db,
- 22                   schemas.UserCreate(
- 23                       email="admin@ecopulse.ua",
- 24                       full_name="Адміністратор EcoPulse",
- 25                       password="Admin12345!",
- 26                       role="admin",
- 27                   ),
- 28               )
- 29      finally:
- 30           db.close()
+ 15 def seed_default_admin() -> None:
+ 16      db = SessionLocal()
+ 17      try:
+ 18           if crud.get_user_by_email(db, "admin@ecopulse.ua") is None:
+ 19               crud.create_user(
+ 20                   db,
+ 21                   schemas.UserCreate(
+ 22                       email="admin@ecopulse.ua",
+ 23                       full_name="Адміністратор EcoPulse",
+ 24                       password="Admin12345!",
+ 25                       role="admin",
+ 26                   ),
+ 27               )
+ 28      finally:
+ 29           db.close()
+ 30
  31
- 32
- 33 @asynccontextmanager
- 34 async def lifespan(_: FastAPI):
- 35      init_db()
- 36      seed_default_admin()
- 37      yield
+ 32 @asynccontextmanager
+ 33 async def lifespan(_: FastAPI):
+ 34      init_db()
+ 35      seed_default_admin()
+ 36      yield
+ 37
  38
- 39
- 40 app = FastAPI(
- 41      title="EcoPulse API",
- 42      version="1.0.0",
- 43      description="Серверна частина платформи моніторингу енергоспоживання будівель",
- 44      lifespan=lifespan,
- 45 )
- 46
- 47 app.include_router(auth.router)
- 48 app.include_router(users.router)
- 49 app.include_router(buildings.router)
- 50 app.include_router(devices.router)
- 51 app.include_router(measurements.router)
- 52 app.include_router(analytics.router)
- 53 app.include_router(alerts.router)
- 54 app.include_router(admin.router)
- 55
- 56 app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+ 39 app = FastAPI(
+ 40      title="EcoPulse API",
+ 41      version="1.0.0",
+ 42      description="Серверна частина платформи моніторингу енергоспоживання будівель",
+ 43      lifespan=lifespan,
+ 44 )
+ 45
+ 46 app.include_router(auth.router)
+ 47 app.include_router(users.router)
+ 48 app.include_router(buildings.router)
+ 49 app.include_router(devices.router)
+ 50 app.include_router(measurements.router)
+ 51 app.include_router(analytics.router)
+ 52 app.include_router(alerts.router)
+ 53 app.include_router(admin.router)
+ 54
+ 55 app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+ 56
  57
- 58
- 59 @app.get("/", include_in_schema=False)
- 60 def dashboard():
- 61      return FileResponse(WEB_DIR / "index.html")
+ 58 @app.get("/", include_in_schema=False)
+ 59 def dashboard():
+ 60      return FileResponse(WEB_DIR / "index.html")
+ 61
  62
- 63
+ 63 @app.get("/health")
 
                                             8
- 64   @app.get("/health")
- 65   def health() -> dict:
- 66       return {"status": "ok", "service": "ecopulse-api", "version": app.version}
+ 64   def health() -> dict:
+ 65       return {"status": "ok", "service": "ecopulse-api", "version": app.version}
 
 
 
@@ -390,10 +397,10 @@ admin@ecopulse.ua / Admin12345!</p>
  62             <select id="chart-building"></select>
  63           </div>
  64           <canvas id="chart" height="260"></canvas>
+ 65           <p class="hint" id="chart-hint">Оберіть будівлю, щоб побудувати профіль.</p>
 
                                              9
- 65          <p class="hint" id="chart-hint">Оберіть будівлю, щоб побудувати профіль.</p>
- 66        </article>
+ 66        </article>
  67
  68        <article class="card">
  69          <h2>Оповіщення</h2>
@@ -465,10 +472,10 @@ el("password").value }),
  46    }
  47    const data = await response.json();
  48    state.token = data.access_token;
+ 49    localStorage.setItem("ecopulse_token", state.token);
 
                                             10
- 49    localStorage.setItem("ecopulse_token", state.token);
- 50    el("login-card").classList.add("hidden");
+ 50    el("login-card").classList.add("hidden");
  51    el("dashboard").classList.remove("hidden");
  52    setStatus("Авторизовано", true);
  53    await refreshAll();
@@ -542,10 +549,10 @@ ${device.device_type}</div></div><span class="meta">${device.status}</span>`;
 116 function drawChart(points) {
 117    const canvas = el("chart");
 118    const ctx = canvas.getContext("2d");
+119    const width = canvas.clientWidth;
 
                                            11
-119    const width = canvas.clientWidth;
-120    const height = 260;
+120    const height = 260;
 121    canvas.width = width * devicePixelRatio;
 122    canvas.height = height * devicePixelRatio;
 123    ctx.scale(devicePixelRatio, devicePixelRatio);

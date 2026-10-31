@@ -1,4 +1,3 @@
-"""Аналітична бізнес-логіка: агрегація споживання та пошук аномалій."""
 from __future__ import annotations
 
 import datetime as dt

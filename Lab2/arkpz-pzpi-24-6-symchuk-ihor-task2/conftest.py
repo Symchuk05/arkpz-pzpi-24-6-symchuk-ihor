@@ -1,4 +1,3 @@
-"""Спільні фікстури для тестів EcoPulse."""
 import os
 from pathlib import Path
 

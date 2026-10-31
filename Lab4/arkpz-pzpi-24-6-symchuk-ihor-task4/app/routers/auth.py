@@ -1,4 +1,3 @@
-"""Автентифікація та профіль користувача."""
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session

@@ -1,4 +1,3 @@
-"""Pydantic-схеми запитів і відповідей."""
 from __future__ import annotations
 
 import datetime as dt

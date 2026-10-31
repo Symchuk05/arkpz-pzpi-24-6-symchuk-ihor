@@ -1,4 +1,3 @@
-"""CRUD-операції рівня доступу до даних."""
 from __future__ import annotations
 
 import datetime as dt

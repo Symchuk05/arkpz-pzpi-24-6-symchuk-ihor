@@ -1,4 +1,3 @@
-"""CRUD пристроїв обліку."""
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException

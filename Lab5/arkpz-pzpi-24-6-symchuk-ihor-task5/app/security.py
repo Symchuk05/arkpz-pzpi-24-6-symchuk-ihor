@@ -1,4 +1,3 @@
-"""Хешування паролів, JWT-токени та перевірка ролей."""
 from __future__ import annotations
 
 import datetime as dt

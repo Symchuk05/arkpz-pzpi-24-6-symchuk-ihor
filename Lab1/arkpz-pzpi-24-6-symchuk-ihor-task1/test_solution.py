@@ -1,4 +1,3 @@
-"""Модульні тести перевірки та рендерингу документа Vision & Scope."""
 
 import copy
 import io

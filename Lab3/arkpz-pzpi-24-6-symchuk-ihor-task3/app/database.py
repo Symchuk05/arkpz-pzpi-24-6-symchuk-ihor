@@ -1,4 +1,3 @@
-"""Підключення до бази даних та базові класи SQLAlchemy."""
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
@@ -24,6 +23,6 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    from app import models  # noqa: F401
+    from app import models
 
     Base.metadata.create_all(bind=engine)

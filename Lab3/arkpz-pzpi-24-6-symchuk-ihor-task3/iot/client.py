@@ -1,4 +1,3 @@
-"""HTTP-клієнт IoT з буферизацією та повторними спробами."""
 from __future__ import annotations
 
 import json
@@ -65,7 +64,7 @@ class EcoPulseIoTClient:
                 response.raise_for_status()
                 self._drain_buffer()
                 return True
-            except Exception as exc:  # noqa: BLE001 - клієнт має пережити будь-який збій мережі
+            except Exception as exc:
                 last_error = exc
                 logger.warning("Спроба %s/%s не вдалася: %s", attempt, self.config.max_retries, exc)
                 time.sleep(min(2 ** attempt * 0.1, 2.0))

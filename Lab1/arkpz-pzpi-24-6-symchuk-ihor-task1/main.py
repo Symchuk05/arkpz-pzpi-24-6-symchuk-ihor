@@ -1,4 +1,3 @@
-"""Перевірка, оцінювання якості та рендеринг документа Vision & Scope."""
 
 import argparse
 import json
@@ -37,7 +36,6 @@ WEIGHTS = {
 
 
 class Issue:
-    """Одиничне зауваження перевірки."""
 
     def __init__(self, level, code, path, message):
         self.level = level
@@ -85,7 +83,6 @@ def grade(score):
 
 
 def check_document(document):
-    """Перевіряє модель і повертає зауваження, метрики та бальну оцінку."""
     document = as_map(document)
     errors, warnings = [], []
 
@@ -403,7 +400,6 @@ def check_document(document):
 
 
 class QualityReport:
-    """Підсумок оцінювання якості документа."""
 
     def __init__(self, score, grade_value, components):
         self.score = score
@@ -412,7 +408,6 @@ class QualityReport:
 
 
 class VisionScopeValidator:
-    """Об'єктна обгортка над перевіркою моделі Vision & Scope."""
 
     def __init__(self, document):
         self.document = document
@@ -439,7 +434,6 @@ class VisionScopeValidator:
 
 
 def collect_metrics(document):
-    """Повертає кількісні метрики документа."""
     return check_document(document)['metrics']
 
 
@@ -468,7 +462,6 @@ def risk_rows(items, label):
 
 
 def render_markdown(document):
-    """Формує повний документ Vision & Scope у форматі Markdown."""
     meta = as_map(document.get('meta'))
     business = as_map(document.get('business_requirements'))
     vision = as_map(document.get('vision'))

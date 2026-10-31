@@ -1,4 +1,3 @@
-"""Запуск IoT-клієнта EcoPulse."""
 from __future__ import annotations
 
 import logging

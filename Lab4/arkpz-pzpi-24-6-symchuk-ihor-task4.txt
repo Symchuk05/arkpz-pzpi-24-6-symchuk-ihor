@@ -18,8 +18,8 @@
                                                  студент групи ПЗПІ-24-6
                                                Симчук Ігор Олександрович
 
-                                                               Перевірив:
-                           ст. викладач кафедри ПІ Сокорчук Ігор Петрович
+                                                                Перевірив:
+                                     ст. викладач кафедри ПІ Дашенков Д.С.
 
 
 
@@ -125,10 +125,10 @@ API винесені в змінні середовища.
 Рисунок 4.2 - UML-діаграма діяльності IoT-клієнта
 
                        5
-                 5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
+               5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
 
-     Тести IoT-клієнта успішно пройдено: 12 passed, 1 warning in 1.79s.
-Перевірено       детермінованість       давача,        успішну    пакетну       передачу   з
+     Тести IoT-клієнта успішно пройдено: 12 passed, 1 warning in 1.80s.
+Перевірено    детермінованість           давача,        успішну    пакетну       передачу   з
 автентифікацією та буферизацію у разі помилки сервера.
      У тесті успішної передачі клієнт виконав один запит автентифікації та
 один запит пакетної передачі. У тесті збою сервер повернув 503, після чого
@@ -137,18 +137,21 @@ API винесені в змінні середовища.
 середовища та коректне формування заголовка Authorization.
 
      Таблиця 5.1 - Результати тестування IoT-клієнта
-         №             Сценарій          Вхідні дані        Очікуваний            Статус
-                                                             результат
-         1         Детермінованість   seed=7, 3           Однакові значення   Пройдено
-                   давача             зчитування
-         2         Успішна передача   2 вимірювання       HTTP 201, буфер     Пройдено
-                                                          порожній
-         3         Збій сервера       HTTP 503            Запис у             Пройдено
-                                                          iot_buffer.json
-         4         Повторна           HTTP 401            Новий токен,        Пройдено
-                   автентифікація                         повтор запиту
+         №           Сценарій             Вхідні дані        Очікуваний            Статус
+                                                              результат
+         1       Детермінованість      seed=7, 3           Однакові значення   Пройдено
+                 давача                зчитування
+         2       Успішна передача      2 вимірювання       HTTP 201, буфер     Пройдено
+                                                           порожній
+         3       Збій сервера          HTTP 503            Запис у             Пройдено
+                                                           iot_buffer.json
+         4       Повторна              HTTP 401            Новий токен,        Пройдено
+                 автентифікація                            повтор запиту
 
 
+
+
+                                Рисунок 5.1 - Тести IoT-клієнта
 
 
                                       7 ВИСНОВКИ
@@ -159,15 +162,16 @@ API винесені в змінні середовища.
      JWT-автентифікацією.
             Забезпечено надійність: повторні спроби, експоненційна
      затримка та локальний буфер на випадок відсутності мережі.
-            Тести підтверджують працездатність клієнта: 12 passed, 1 warning
-     in 1.79s.
-            Отримано навички проєктування IoT-рішень, роботи з HTTP-
+
+
+
+                                              6
+          Тести підтверджують працездатність клієнта: 12 passed, 1 warning
+     in 1.80s.
+          Отримано навички проєктування IoT-рішень, роботи з HTTP-
      клієнтом і тестування мережевої взаємодії.
 
-
-
-                                             6
-                8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+                 8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
 
      1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
 оформлювання. - Київ: ДП УкрНДНЦ, 2016.
@@ -189,275 +193,271 @@ API винесені в змінні середовища.
 репозиторії GitHub.
 
 Файл: iot/config.py
-  1   """Конфігурація IoT-клієнта EcoPulse."""
-  2   from __future__ import annotations
-  3
-  4   import os
-  5   from dataclasses import dataclass
+  1   from __future__ import annotations
+  2
+  3   import os
+  4   from dataclasses import dataclass
+  5
   6
-  7
-  8   @dataclass(frozen=True)
-  9   class IoTConfig:
- 10       api_url: str = os.getenv("ECOPULSE_API_URL", "http://127.0.0.1:8000")
- 11       email: str = os.getenv("ECOPULSE_IOT_EMAIL", "admin@ecopulse.ua")
- 12       password: str = os.getenv("ECOPULSE_IOT_PASSWORD", "Admin12345!")
- 13       device_id: int = int(os.getenv("ECOPULSE_DEVICE_ID", "1"))
- 14       interval_seconds: float = float(os.getenv("ECOPULSE_IOT_INTERVAL", "5"))
- 15       batch_size: int = int(os.getenv("ECOPULSE_IOT_BATCH", "10"))
- 16       buffer_path: str = os.getenv("ECOPULSE_IOT_BUFFER", "iot_buffer.json")
- 17       timeout_seconds: float = float(os.getenv("ECOPULSE_IOT_TIMEOUT", "10"))
- 18       max_retries: int = int(os.getenv("ECOPULSE_IOT_RETRIES", "3"))
+  7   @dataclass(frozen=True)
+  8   class IoTConfig:
+  9       api_url: str = os.getenv("ECOPULSE_API_URL", "http://127.0.0.1:8000")
+ 10       email: str = os.getenv("ECOPULSE_IOT_EMAIL", "admin@ecopulse.ua")
+ 11       password: str = os.getenv("ECOPULSE_IOT_PASSWORD", "Admin12345!")
+ 12       device_id: int = int(os.getenv("ECOPULSE_DEVICE_ID", "1"))
+ 13       interval_seconds: float = float(os.getenv("ECOPULSE_IOT_INTERVAL", "5"))
+ 14       batch_size: int = int(os.getenv("ECOPULSE_IOT_BATCH", "10"))
+ 15       buffer_path: str = os.getenv("ECOPULSE_IOT_BUFFER", "iot_buffer.json")
+ 16       timeout_seconds: float = float(os.getenv("ECOPULSE_IOT_TIMEOUT", "10"))
+ 17       max_retries: int = int(os.getenv("ECOPULSE_IOT_RETRIES", "3"))
 
 
 
 
 Файл: iot/sensors.py
-  1 """Модель давачів IoT-клієнта."""
-  2 from __future__ import annotations
-  3
-  4 import math
-  5 import random
-  6 from dataclasses import dataclass
+  1 from __future__ import annotations
+  2
+  3 import math
+  4 import random
+  5 from dataclasses import dataclass
+  6
   7
-  8
-  9 @dataclass
- 10 class SensorReading:
- 11     value: float
- 12     quality_flag: str = "ok"
+  8 @dataclass
+  9 class SensorReading:
+ 10     value: float
+ 11     quality_flag: str = "ok"
+ 12
  13
- 14
- 15 class EnergyMeter:
- 16     """Детермінований генератор миттєвого споживання для демонстрації."""
- 17
- 18     def __init__(self, base_load: float = 12.0, amplitude: float = 4.0, seed: int =
+ 14 class EnergyMeter:
+ 15
+ 16     def __init__(self, base_load: float = 12.0, amplitude: float = 4.0, seed: int =
 14):
- 19         self.base_load = base_load
- 20         self.amplitude = amplitude
- 21         self._random = random.Random(seed)
- 22         self._tick = 0
- 23
- 24     def read(self) -> SensorReading:
- 25         self._tick += 1
- 26         daily_wave = math.sin(self._tick / 12.0) * self.amplitude
- 27         noise = self._random.uniform(-0.4, 0.4)
- 28         value = max(0.0, round(self.base_load + daily_wave + noise, 3))
- 29         return SensorReading(value=value)
+ 17         self.base_load = base_load
+ 18         self.amplitude = amplitude
+ 19         self._random = random.Random(seed)
+ 20         self._tick = 0
+ 21
+ 22     def read(self) -> SensorReading:
+ 23         self._tick += 1
+ 24         daily_wave = math.sin(self._tick / 12.0) * self.amplitude
+ 25         noise = self._random.uniform(-0.4, 0.4)
+ 26         value = max(0.0, round(self.base_load + daily_wave + noise, 3))
+ 27         return SensorReading(value=value)
 
 
 
 
 Файл: iot/client.py
+  1   from __future__ import annotations
+  2
+
                                              8
-  1 """HTTP-клієнт IoT з буферизацією та повторними спробами."""
-  2 from __future__ import annotations
-  3
-  4 import json
-  5 import logging
-  6 import time
-  7 from pathlib import Path
-  8 from typing import Iterable
-  9
- 10 import httpx
- 11
- 12 from iot.config import IoTConfig
- 13 from iot.sensors import SensorReading
- 14
- 15 logger = logging.getLogger("ecopulse.iot")
+  3 import json
+  4 import logging
+  5 import time
+  6 from pathlib import Path
+  7 from typing import Iterable
+  8
+  9 import httpx
+ 10
+ 11 from iot.config import IoTConfig
+ 12 from iot.sensors import SensorReading
+ 13
+ 14 logger = logging.getLogger("ecopulse.iot")
+ 15
  16
- 17
- 18 class EcoPulseIoTClient:
- 19      def __init__(self, config: IoTConfig | None = None, http_client: httpx.Client |
+ 17 class EcoPulseIoTClient:
+ 18      def __init__(self, config: IoTConfig | None = None, http_client: httpx.Client |
 None = None):
- 20           self.config = config or IoTConfig()
- 21           self._http = http_client or
+ 19           self.config = config or IoTConfig()
+ 20           self._http = http_client or
 httpx.Client(timeout=self.config.timeout_seconds)
- 22           self._token: str | None = None
- 23           self._buffer_path = Path(self.config.buffer_path)
- 24
- 25      def authenticate(self) -> str:
- 26           response = self._http.post(
- 27               f"{self.config.api_url}/api/auth/token",
- 28               json={"email": self.config.email, "password": self.config.password},
- 29           )
- 30           response.raise_for_status()
- 31           self._token = response.json()["access_token"]
- 32           return self._token
- 33
- 34      def _headers(self) -> dict[str, str]:
- 35           if self._token is None:
- 36               self.authenticate()
- 37           return {"Authorization": f"Bearer {self._token}"}
- 38
- 39      def send_batch(self, readings: Iterable[SensorReading]) -> bool:
- 40           payload = {
- 41               "items": [
- 42                    {
- 43                        "device_id": self.config.device_id,
- 44                        "value": reading.value,
- 45                        "quality_flag": reading.quality_flag,
- 46                    }
- 47                    for reading in readings
- 48               ]
- 49           }
- 50           if not payload["items"]:
- 51               return True
- 52
- 53           last_error: Exception | None = None
- 54           for attempt in range(1, self.config.max_retries + 1):
- 55               try:
- 56                    response = self._http.post(
- 57                        f"{self.config.api_url}/api/measurements/batch",
- 58                        json=payload,
- 59                        headers=self._headers(),
- 60                    )
- 61                    if response.status_code == 401:
- 62                        self._token = None
- 63                        self.authenticate()
- 64                        continue
- 65                    response.raise_for_status()
- 66                    self._drain_buffer()
- 67                    return True
- 68               except Exception as exc: # noqa: BLE001 - клієнт має пережити будь-який
-збій мережі
- 69                    last_error = exc
- 70                    logger.warning("Спроба %s/%s не вдалася: %s", attempt,
+ 21           self._token: str | None = None
+ 22           self._buffer_path = Path(self.config.buffer_path)
+ 23
+ 24      def authenticate(self) -> str:
+ 25           response = self._http.post(
+ 26               f"{self.config.api_url}/api/auth/token",
+ 27               json={"email": self.config.email, "password": self.config.password},
+ 28           )
+ 29           response.raise_for_status()
+ 30           self._token = response.json()["access_token"]
+ 31           return self._token
+ 32
+ 33      def _headers(self) -> dict[str, str]:
+ 34           if self._token is None:
+ 35               self.authenticate()
+ 36           return {"Authorization": f"Bearer {self._token}"}
+ 37
+ 38      def send_batch(self, readings: Iterable[SensorReading]) -> bool:
+ 39           payload = {
+ 40               "items": [
+ 41                    {
+ 42                        "device_id": self.config.device_id,
+ 43                        "value": reading.value,
+ 44                        "quality_flag": reading.quality_flag,
+ 45                    }
+ 46                    for reading in readings
+ 47               ]
+ 48           }
+ 49           if not payload["items"]:
+ 50               return True
+ 51
+ 52           last_error: Exception | None = None
+ 53           for attempt in range(1, self.config.max_retries + 1):
+ 54               try:
+ 55                    response = self._http.post(
+ 56                        f"{self.config.api_url}/api/measurements/batch",
+ 57                        json=payload,
+ 58                        headers=self._headers(),
+ 59                    )
+ 60                    if response.status_code == 401:
+ 61                        self._token = None
+ 62                        self.authenticate()
+ 63                        continue
+ 64                    response.raise_for_status()
+ 65                    self._drain_buffer()
+ 66                    return True
+ 67               except Exception as exc:
+ 68                    last_error = exc
+ 69                    logger.warning("Спроба %s/%s не вдалася: %s", attempt,
 self.config.max_retries, exc)
- 71                    time.sleep(min(2 ** attempt * 0.1, 2.0))
+ 70                    time.sleep(min(2 ** attempt * 0.1, 2.0))
+ 71           logger.error("Не вдалося передати пакет: %s", last_error)
+ 72           self._append_buffer(payload)
+ 73           return False
+ 74
 
                                             9
- 72          logger.error("Не вдалося передати пакет: %s", last_error)
- 73          self._append_buffer(payload)
- 74          return False
- 75
- 76      def _append_buffer(self, payload: dict) -> None:
- 77          existing = []
- 78          if self._buffer_path.exists():
- 79               try:
- 80                    existing = json.loads(self._buffer_path.read_text(encoding="utf-8"))
- 81               except json.JSONDecodeError:
- 82                    existing = []
- 83          existing.extend(payload["items"])
- 84          self._buffer_path.write_text(json.dumps(existing, ensure_ascii=False),
+ 75      def _append_buffer(self, payload: dict) -> None:
+ 76          existing = []
+ 77          if self._buffer_path.exists():
+ 78               try:
+ 79                    existing = json.loads(self._buffer_path.read_text(encoding="utf-8"))
+ 80               except json.JSONDecodeError:
+ 81                    existing = []
+ 82          existing.extend(payload["items"])
+ 83          self._buffer_path.write_text(json.dumps(existing, ensure_ascii=False),
 encoding="utf-8")
- 85
- 86      def _drain_buffer(self) -> None:
- 87          if not self._buffer_path.exists():
- 88               return
- 89          try:
- 90               items = json.loads(self._buffer_path.read_text(encoding="utf-8"))
- 91          except json.JSONDecodeError:
- 92               self._buffer_path.unlink(missing_ok=True)
- 93               return
- 94          if not items:
- 95               self._buffer_path.unlink(missing_ok=True)
- 96               return
- 97          response = self._http.post(
- 98               f"{self.config.api_url}/api/measurements/batch",
- 99               json={"items": items},
-100               headers=self._headers(),
-101          )
-102          if response.status_code < 300:
-103               self._buffer_path.unlink(missing_ok=True)
-104
-105      def run_once(self, readings: Iterable[SensorReading]) -> bool:
-106          return self.send_batch(readings)
+ 84
+ 85      def _drain_buffer(self) -> None:
+ 86          if not self._buffer_path.exists():
+ 87               return
+ 88          try:
+ 89               items = json.loads(self._buffer_path.read_text(encoding="utf-8"))
+ 90          except json.JSONDecodeError:
+ 91               self._buffer_path.unlink(missing_ok=True)
+ 92               return
+ 93          if not items:
+ 94               self._buffer_path.unlink(missing_ok=True)
+ 95               return
+ 96          response = self._http.post(
+ 97               f"{self.config.api_url}/api/measurements/batch",
+ 98               json={"items": items},
+ 99               headers=self._headers(),
+100          )
+101          if response.status_code < 300:
+102               self._buffer_path.unlink(missing_ok=True)
+103
+104      def run_once(self, readings: Iterable[SensorReading]) -> bool:
+105          return self.send_batch(readings)
 
 
 
 
 Файл: iot/runner.py
-  1 """Запуск IoT-клієнта EcoPulse."""
-  2 from __future__ import annotations
-  3
-  4 import logging
-  5 import time
-  6
-  7 from iot.client import EcoPulseIoTClient
-  8 from iot.config import IoTConfig
-  9 from iot.sensors import EnergyMeter
- 10
- 11 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %
-(message)s")
- 12
- 13
- 14 def main() -> None:
- 15      config = IoTConfig()
- 16      client = EcoPulseIoTClient(config)
- 17      meter = EnergyMeter()
- 18      batch = []
- 19      while True:
- 20          batch.append(meter.read())
- 21          if len(batch) >= config.batch_size:
- 22              client.run_once(batch)
- 23              batch.clear()
- 24          time.sleep(config.interval_seconds)
- 25
- 26
- 27 if __name__ == "__main__":
- 28      main()
-
-
-
-
-                                            10
-Файл: tests/test_iot.py
-  1 """Тести IoT-клієнта: автентифікація, пакетна передача та буферизація."""
-  2 import json
-  3
-  4 import httpx
+  1 from __future__ import annotations
+  2
+  3 import logging
+  4 import time
   5
   6 from iot.client import EcoPulseIoTClient
   7 from iot.config import IoTConfig
-  8 from iot.sensors import EnergyMeter, SensorReading
+  8 from iot.sensors import EnergyMeter
   9
- 10
- 11 def make_config(tmp_path) -> IoTConfig:
- 12      return IoTConfig(
- 13          api_url="http://testserver",
- 14          device_id=1,
- 15          buffer_path=str(tmp_path / "buffer.json"),
- 16          max_retries=1,
- 17      )
- 18
- 19
- 20 def test_meter_is_deterministic():
- 21      first = [EnergyMeter(seed=7).read().value for _ in range(3)]
- 22      second = [EnergyMeter(seed=7).read().value for _ in range(3)]
- 23      assert first == second
- 24      assert all(value >= 0 for value in first)
+ 10 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %
+(message)s")
+ 11
+ 12
+ 13 def main() -> None:
+ 14      config = IoTConfig()
+ 15      client = EcoPulseIoTClient(config)
+ 16      meter = EnergyMeter()
+ 17      batch = []
+ 18      while True:
+ 19          batch.append(meter.read())
+ 20          if len(batch) >= config.batch_size:
+ 21              client.run_once(batch)
+ 22              batch.clear()
+ 23          time.sleep(config.interval_seconds)
+ 24
  25
- 26
- 27 def test_send_batch_success(tmp_path):
- 28      calls = {"auth": 0, "batch": 0}
- 29
- 30      def handler(request: httpx.Request) -> httpx.Response:
- 31          if request.url.path == "/api/auth/token":
- 32              calls["auth"] += 1
- 33              return httpx.Response(200, json={"access_token": "token"})
- 34          if request.url.path == "/api/measurements/batch":
- 35              calls["batch"] += 1
- 36              return httpx.Response(201, json=[])
- 37          return httpx.Response(404)
- 38
- 39      client = EcoPulseIoTClient(make_config(tmp_path),
+ 26 if __name__ == "__main__":
+ 27      main()
+
+
+
+
+Файл: tests/test_iot.py
+  1   import json
+
+
+                                            10
+  2
+  3 import httpx
+  4
+  5 from iot.client import EcoPulseIoTClient
+  6 from iot.config import IoTConfig
+  7 from iot.sensors import EnergyMeter, SensorReading
+  8
+  9
+ 10 def make_config(tmp_path) -> IoTConfig:
+ 11      return IoTConfig(
+ 12          api_url="http://testserver",
+ 13          device_id=1,
+ 14          buffer_path=str(tmp_path / "buffer.json"),
+ 15          max_retries=1,
+ 16      )
+ 17
+ 18
+ 19 def test_meter_is_deterministic():
+ 20      first = [EnergyMeter(seed=7).read().value for _ in range(3)]
+ 21      second = [EnergyMeter(seed=7).read().value for _ in range(3)]
+ 22      assert first == second
+ 23      assert all(value >= 0 for value in first)
+ 24
+ 25
+ 26 def test_send_batch_success(tmp_path):
+ 27      calls = {"auth": 0, "batch": 0}
+ 28
+ 29      def handler(request: httpx.Request) -> httpx.Response:
+ 30          if request.url.path == "/api/auth/token":
+ 31              calls["auth"] += 1
+ 32              return httpx.Response(200, json={"access_token": "token"})
+ 33          if request.url.path == "/api/measurements/batch":
+ 34              calls["batch"] += 1
+ 35              return httpx.Response(201, json=[])
+ 36          return httpx.Response(404)
+ 37
+ 38      client = EcoPulseIoTClient(make_config(tmp_path),
 httpx.Client(transport=httpx.MockTransport(handler)))
- 40      assert client.run_once([SensorReading(10.0), SensorReading(12.0)]) is True
- 41      assert calls == {"auth": 1, "batch": 1}
+ 39      assert client.run_once([SensorReading(10.0), SensorReading(12.0)]) is True
+ 40      assert calls == {"auth": 1, "batch": 1}
+ 41
  42
- 43
- 44 def test_send_batch_buffers_on_failure(tmp_path):
- 45      def handler(request: httpx.Request) -> httpx.Response:
- 46          if request.url.path == "/api/auth/token":
- 47              return httpx.Response(200, json={"access_token": "token"})
- 48          return httpx.Response(503)
- 49
- 50      config = make_config(tmp_path)
- 51      client = EcoPulseIoTClient(config,
+ 43 def test_send_batch_buffers_on_failure(tmp_path):
+ 44      def handler(request: httpx.Request) -> httpx.Response:
+ 45          if request.url.path == "/api/auth/token":
+ 46              return httpx.Response(200, json={"access_token": "token"})
+ 47          return httpx.Response(503)
+ 48
+ 49      config = make_config(tmp_path)
+ 50      client = EcoPulseIoTClient(config,
 httpx.Client(transport=httpx.MockTransport(handler)))
- 52      assert client.run_once([SensorReading(5.0)]) is False
- 53
- 54      buffered = json.loads((tmp_path / "buffer.json").read_text(encoding="utf-8"))
- 55      assert buffered[0]["value"] == 5.0
+ 51      assert client.run_once([SensorReading(5.0)]) is False
+ 52
+ 53      buffered = json.loads((tmp_path / "buffer.json").read_text(encoding="utf-8"))
+ 54      assert buffered[0]["value"] == 5.0
 
 
 
