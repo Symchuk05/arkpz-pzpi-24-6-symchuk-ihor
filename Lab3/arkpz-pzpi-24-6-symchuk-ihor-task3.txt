@@ -125,19 +125,19 @@ evaluate_building перевіряє добовий ліміт, стан при�
 
 
                                         4
-5
-               Рисунок 4.1 - UML-діаграма діяльності бізнес-процесу
+Рисунок 4.1 - UML-діаграма діяльності бізнес-процесу
 
 
 
 
-                Рисунок 4.2 - UML-діаграма взаємодії компонентів
+                         5
+                   Рисунок 4.2 - UML-діаграма взаємодії компонентів
 
 
-              5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
+                5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
 
      Розроблену бізнес-логіку перевірено інтеграційними тестами: 12 passed
-in 1.83s. Тести охоплюють агрегацію споживання, пошук аномалій, створення
+in 1.73s. Тести охоплюють агрегацію споживання, пошук аномалій, створення
 та закриття оповіщень, адміністративну статистику, журнал аудиту й
 розмежування ролей.
      Для перевірки агрегації створено будівлю та пристрій, передано три
@@ -151,28 +151,21 @@ in 1.83s. Тести охоплюють агрегацію споживання,
 вирішення зафіксовано, а дія записана в журнал аудиту.
 
      Таблиця 5.1 - Результати перевірки бізнес-правил
-      №             Сценарій           Вхідні дані           Очікуваний           Статус
-                                                              результат
-       1        Добова агрегація   3 вимірювання,         Сума 30.5, 3        Пройдено
-                                   30.5 кВт·год           семпли
-       2        Аномалія z-score   10 значень 10.0,       Викид із z > 2.0    Пройдено
-                                   одне 100.0
-       3        Високе             80.0 кВт·год > 50.0    Оповіщення          Пройдено
-                навантаження                              high_daily_load
-       4        Закриття           POST                   resolved_at         Пройдено
-                оповіщення         /alerts/{id}/resolve   заповнено
-       5        Доступ оператора   GET                    HTTP 403            Пройдено
-                                   /api/admin/stats
-       6        Журнал аудиту      Створення будівлі      Запис у audit_log   Пройдено
+№          Сценарій                 Вхідні дані             Очікуваний результат        Статус
+1   Добова агрегація       3 вимірювання, 30.5 кВт·год   Сума 30.5, 3 семпли          Пройдено
+2   Аномалія z-score       10 значень 10.0, одне 100.0   Викид із z > 2.0             Пройдено
+3   Високе навантаження    80.0 кВт·год > 50.0           Оповіщення high_daily_load   Пройдено
+4   Закриття оповіщення    POST /alerts/{id}/resolve     resolved_at заповнено        Пройдено
+5   Доступ оператора       GET /api/admin/stats          HTTP 403                     Пройдено
+6   Журнал аудиту          Створення будівлі             Запис у audit_log            Пройдено
 
 
 
 
-                                            6
-                     Рисунок 5.1 - Інтеграційні тести бізнес-логіки
+                      Рисунок 5.1 - Інтеграційні тести бізнес-логіки
 
-
-                                  7 ВИСНОВКИ
+                                             6
+                                 6 ВИСНОВКИ
 
             Реалізовано бізнес-логіку агрегації споживання, пошуку аномалій
       і формування оповіщень, відокремлену від HTTP-інтерфейсу та
@@ -183,16 +176,16 @@ in 1.83s. Тести охоплюють агрегацію споживання,
             Реалізовано адміністративні функції: управління користувачами,
       системні налаштування, статистика та журнал аудиту.
             Інтеграційні тести підтверджують коректність бізнес-правил: 12
-      passed in 1.83s.
+      passed in 1.73s.
             Отримано навички проєктування сервісного шару, статистичної
       обробки часових рядів і розмежування доступу за ролями.
 
-                  8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+                  7 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
 
       1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
 оформлювання. - Київ: ДП УкрНДНЦ, 2016.
       2. Документація FastAPI. - Режим доступу: https://fastapi.tiangolo.com/
-      3.    Документація        SQLAlchemy          2.0.     -        Режим   доступу:
+      3.    Документація       SQLAlchemy      2.0.    -    Режим      доступу:
 https://docs.sqlalchemy.org/en/20/
       4. Montgomery D. C., Runger G. C. Applied Statistics and Probability for
 Engineers. - 7th ed. - Wiley, 2018.
@@ -200,16 +193,27 @@ Engineers. - 7th ed. - Wiley, 2018.
       6. Методичні вказівки до лабораторних робіт з дисципліни «Аналіз та
 рефакторинг коду програмного забезпечення». - Харків: ХНУРЕ, 2025.
 
-                                           7
-8
-             ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
+
+
+
+                                       7
+            ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
 
      Нижче наведено ключові файли програмної реалізації. Повний код
 проєкту разом із тестами та інструкцією запуску подано в архіві та
 репозиторії GitHub.
 
-Файл: app/services/analytics.py
-  1 from __future__ import annotations
+
+
+
+                                8
+Файл: app/services/analytics.py
+
+
+
+
+                                  9
+  1 from __future__ import annotations
   2
   3 import datetime as dt
   4 import statistics
@@ -269,10 +273,7 @@ samples=len(values))
  57      )
  58
  59
-
-
-                                            9
- 60 def detect_anomalies(
+ 60 def detect_anomalies(
  61      db: Session,
  62      device_id: int,
  63      z_threshold: float = ANOMALY_Z_SCORE,
@@ -287,7 +288,9 @@ samples=len(values))
  72      ).all()
  73      if len(rows) < 5:
  74          return []
- 75
+
+                                           10
+ 75
  76      values = [float(item.value) for item in rows]
  77      mean = statistics.fmean(values)
  78      deviation = statistics.pstdev(values)
@@ -299,14 +302,14 @@ samples=len(values))
  84          z_score = (float(item.value) - mean) / deviation
  85          if abs(z_score) >= z_threshold:
  86              anomalies.append(
- 87                   schemas.AnomalyOut(
- 88                       measurement_id=item.id,
- 89                       device_id=item.device_id,
- 90                       measured_at=item.measured_at,
- 91                       value=item.value,
- 92                       z_score=round(z_score, 3),
- 93                       reason="Відхилення понад поріг z-score",
- 94                   )
+ 87                  schemas.AnomalyOut(
+ 88                      measurement_id=item.id,
+ 89                      device_id=item.device_id,
+ 90                      measured_at=item.measured_at,
+ 91                      value=item.value,
+ 92                      z_score=round(z_score, 3),
+ 93                      reason="Відхилення понад поріг z-score",
+ 94                  )
  95              )
  96      return sorted(anomalies, key=lambda a: abs(a.z_score), reverse=True)
  97
@@ -337,17 +340,21 @@ building_id, day)})
 
 
 
-Файл: app/services/alerts.py
-  1   from __future__ import annotations
-  2
-  3   import datetime as dt
-  4
-  5   from sqlalchemy import select
-  6   from sqlalchemy.orm import Session
-  7
+                                           11
+Файл: app/services/alerts.py
 
-                                           10
-  8 from app import models, schemas
+
+
+
+                               12
+  1 from __future__ import annotations
+  2
+  3 import datetime as dt
+  4
+  5 from sqlalchemy import select
+  6 from sqlalchemy.orm import Session
+  7
+  8 from app import models, schemas
   9 from app.config import HIGH_LOAD_KWH, OFFLINE_MINUTES
  10 from app.services import analytics
  11
@@ -415,16 +422,16 @@ None) -> bool:
  71           if device.last_seen_at and (now - device.last_seen_at).total_seconds() >
 OFFLINE_MINUTES * 60:
  72                alert = _raise_alert(
- 73                    db,
- 74                    building_id,
- 75                    device.id,
- 76                    "device_offline",
- 77                    "warning",
- 78                    f"Пристрій {device.serial_number} не передавав дані понад
-{OFFLINE_MINUTES} хв",
 
-                                          11
- 79              )
+                                          13
+ 73                   db,
+ 74                   building_id,
+ 75                   device.id,
+ 76                   "device_offline",
+ 77                   "warning",
+ 78                   f"Пристрій {device.serial_number} не передавав дані понад
+{OFFLINE_MINUTES} хв",
+ 79              )
  80              if alert:
  81                   created.append(alert)
  82          for anomaly in analytics.detect_anomalies(db, device.id)[:1]:
@@ -463,16 +470,22 @@ OFFLINE_MINUTES * 60:
 
 
 
-Файл: app/services/admin.py
-  1   from __future__ import annotations
+                                           14
+Файл: app/services/admin.py
+
+
+
+
+                              15
+  1 from __future__ import annotations
   2
-  3   from sqlalchemy import func, select
-  4   from sqlalchemy.orm import Session
+  3 from sqlalchemy import func, select
+  4 from sqlalchemy.orm import Session
   5
-  6   from app import models, schemas
+  6 from app import models, schemas
   7
   8
-  9   def write_audit(
+  9 def write_audit(
  10       db: Session,
  11       user_id: int | None,
  12       action: str,
@@ -480,7 +493,7 @@ OFFLINE_MINUTES * 60:
  14       entity_id: int | None = None,
  15       details: str = "",
  16       commit: bool = True,
- 17   ) -> models.AuditLog:
+ 17 ) -> models.AuditLog:
  18       record = models.AuditLog(
  19           user_id=user_id,
  20           action=action,
@@ -495,11 +508,9 @@ OFFLINE_MINUTES * 60:
  29       return record
  30
  31
- 32   def list_audit(db: Session, limit: int = 100) -> list[models.AuditLog]:
+ 32 def list_audit(db: Session, limit: int = 100) -> list[models.AuditLog]:
  33       return list(
-
-                                            12
- 34
+ 34
 db.scalars(select(models.AuditLog).order_by(models.AuditLog.created_at.desc()).limit(limi
 t)).all()
  35       )
@@ -542,8 +553,8 @@ select(func.count(models.Alert.id)).where(models.Alert.resolved_at.is_(None))
 
 
 
-
-Файл: app/routers/analytics.py
+                                           16
+Файл: app/routers/analytics.py
   1   from datetime import date, timedelta
   2   from typing import Annotated
   3
@@ -572,9 +583,7 @@ select(func.count(models.Alert.id)).where(models.Alert.resolved_at.is_(None))
  26           raise HTTPException(status_code=404, detail="Будівлю не знайдено")
  27       date_to = date_to or date.today()
  28       date_from = date_from or (date_to - timedelta(days=7))
-
-                                             13
- 29      return analytics.consumption_report(db, building_id, date_from, date_to, period)
+ 29       return analytics.consumption_report(db, building_id, date_from, date_to, period)
  30
  31
  32   @router.get("/anomalies", response_model=list[schemas.AnomalyOut])
@@ -603,7 +612,8 @@ select(func.count(models.Alert.id)).where(models.Alert.resolved_at.is_(None))
 
 
 
-Файл: app/routers/admin.py
+                                             17
+Файл: app/routers/admin.py
   1 from typing import Annotated
   2
   3 from fastapi import APIRouter, Depends
@@ -646,8 +656,13 @@ f"{key}={payload.value}")
 
 
 
-Файл: tests/test_api.py
-                                            14
+                                           18
+Файл: tests/test_api.py
+
+
+
+
+                          19
   1 import datetime as dt
   2
   3 from fastapi.testclient import TestClient
@@ -724,7 +739,7 @@ now.isoformat()},
  68          assert response.status_code == 201, response.text
  69
 
-                                          15
+                                          20
  70      response = client.get(
  71          "/api/analytics/consumption",
  72          params={
@@ -801,7 +816,7 @@ headers=auth_headers)
 139               "role": "operator",
 140          },
 
-                                           16
+                                           21
 141          headers=auth_headers,
 142      )
 143      assert response.status_code == 201, response.text
@@ -817,7 +832,7 @@ headers=auth_headers)
 
 
 
-                                           17
+                                           22
             ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
 
      Відеозапис               функціонального      тестування:
@@ -826,5 +841,5 @@ https://www.youtube.com/watch?v=________________
 
 
 
-                                  18
+                                  23
 

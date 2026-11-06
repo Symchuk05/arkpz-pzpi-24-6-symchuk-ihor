@@ -115,7 +115,7 @@ API та веб-панелі; порт PostgreSQL не публікується.
                  5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
 
          Інтеграційні тести підтверджують працездатність системи: 12 passed in
-1.83s.
+1.73s.
          Конфігурацію Docker Compose перевірено командою docker compose
 config: успішно. Визначено сервіси api, db та iot, том ecopulse_pg, healthcheck
 PostgreSQL і залежності запуску.
@@ -127,61 +127,56 @@ PostgreSQL і залежності запуску.
 HTTP 401.
 
          Таблиця 5.1 - Результати перевірки розгортання
-          №            Перевірка       Команда / дія      Очікуваний      Статус
-                                                           результат
+№         Перевірка                Команда / дія       Очікуваний результат     Статус
+1   Конфігурація Compose   docker compose config     Валідний YAML            Пройдено
+2   Healthcheck API        GET /health               status=ok                Пройдено
 
-
-                                            4
-         1        Конфігурація           docker compose        Валідний YAML        Пройдено
-                  Compose                config
-         2        Healthcheck API        GET /health           status=ok            Пройдено
-         3        Статична панель        GET /                 HTTP 200             Пройдено
-         4        Захищений              GET /api/buildings    HTTP 401             Пройдено
-                  маршрут                без токена
-         5        Інтеграційні тести     python -m pytest -q   12 passed in 1.83s   Пройдено
-         6        Порядок запуску        depends_on +          API після            Пройдено
-                                         healthcheck           готовності БД
+                                              4
+№         Перевірка               Команда / дія              Очікуваний результат      Статус
+3   Статична панель       GET /                            HTTP 200                  Пройдено
+4   Захищений маршрут     GET /api/buildings без токена    HTTP 401                  Пройдено
+5   Інтеграційні тести    python -m pytest -q              12 passed in 1.73s        Пройдено
+6   Порядок запуску       depends_on + healthcheck         API після готовності БД   Пройдено
 
 
 
 
-                      Рисунок 5.1 - Перевірка розгортання та тестів
+                  Рисунок 5.1 - Перевірка конфігурації Docker Compose
 
 
-                                        7 ВИСНОВКИ
+                                     6 ВИСНОВКИ
 
-             Розгорнуто серверну частину, PostgreSQL і IoT-клієнт у
-     контейнерах Docker.
-             Налаштовано мережу, змінні середовища, том даних, healthcheck
-     і порядок запуску.
-             Перевірено працездатність API, веб-панелі та тестів: 12 passed in
-     1.83s.
-             Побудовано схему розгортання та компонентну діаграму
-     системи.
-             Отримано навички контейнеризації, оркестрації та перевірки
-     готовності сервісів.
+              Розгорнуто серверну частину, PostgreSQL і IoT-клієнт у
+      контейнерах Docker.
+              Налаштовано мережу, змінні середовища, том даних, healthcheck
+      і порядок запуску.
+              Перевірено працездатність API, веб-панелі та тестів: 12 passed in
+      1.73s.
+              Побудовано схему розгортання та компонентну діаграму
+      системи.
+              Отримано навички контейнеризації, оркестрації та перевірки
+      готовності сервісів.
 
-                   8 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+                    7 СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
 
-     1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
+      1. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
 оформлювання. - Київ: ДП УкрНДНЦ, 2016.
-     2. Документація Docker. - Режим доступу: https://docs.docker.com/
-     3.       Документація             Docker         Compose.          -      Режим      доступу:
+      2. Документація Docker. - Режим доступу: https://docs.docker.com/
+      3.       Документація       Docker           Compose.        -     Режим       доступу:
 https://docs.docker.com/compose/
-
-
-
-                                                  5
-      4.    Документація       PostgreSQL     16.     -    Режим      доступу:
+      4.       Документація        PostgreSQL             16.     -      Режим       доступу:
 https://www.postgresql.org/docs/16/
       5. Документація FastAPI. - Режим доступу: https://fastapi.tiangolo.com/
-      6. Методичні вказівки до лабораторних робіт з дисципліни «Аналіз та
+
+
+                                               5
+     6. Методичні вказівки до лабораторних робіт з дисципліни «Аналіз та
 рефакторинг коду програмного забезпечення». - Харків: ХНУРЕ, 2025.
 
 
 
 
-                                       6
+                                   6
               ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
 
       Нижче наведено ключові файли програмної реалізації. Повний код
@@ -211,7 +206,8 @@ https://www.postgresql.org/docs/16/
 
 
 
-Файл: docker-compose.yml
+                                             7
+Файл: docker-compose.yml
   1 services:
   2    db:
   3      image: postgres:16-alpine
@@ -247,18 +243,16 @@ postgresql+psycopg2://ecopulse:ecopulse@db:5432/ecopulse
  32         ECOPULSE_DEVICE_ID: "1"
  33         ECOPULSE_IOT_INTERVAL: "10"
  34      depends_on:
-
-
-                                             7
- 35         - api
+ 35         - api
  36
- 37   volumes:
- 38     ecopulse_pg:
+ 37 volumes:
+ 38    ecopulse_pg:
 
 
 
 
-Файл: main.py
+                                            8
+Файл: main.py
   1 from contextlib import asynccontextmanager
   2 from pathlib import Path
   3
@@ -323,16 +317,20 @@ measurements, users
  61
  62
  63 @app.get("/health")
-
-                                            8
- 64   def health() -> dict:
- 65       return {"status": "ok", "service": "ecopulse-api", "version": app.version}
+ 64 def health() -> dict:
+ 65      return {"status": "ok", "service": "ecopulse-api", "version": app.version}
 
 
 
 
-Файл: web/index.html
-  1 <!DOCTYPE html>
+                                            9
+Файл: web/index.html
+
+
+
+
+                       10
+  1 <!DOCTYPE html>
   2 <html lang="uk">
   3 <head>
   4    <meta charset="UTF-8" />
@@ -398,30 +396,36 @@ admin@ecopulse.ua / Admin12345!</p>
  63           </div>
  64           <canvas id="chart" height="260"></canvas>
  65           <p class="hint" id="chart-hint">Оберіть будівлю, щоб побудувати профіль.</p>
-
-                                             9
- 66        </article>
+ 66        </article>
  67
  68        <article class="card">
- 69          <h2>Оповіщення</h2>
- 70          <ul id="alert-list" class="list"></ul>
+ 69           <h2>Оповіщення</h2>
+ 70           <ul id="alert-list" class="list"></ul>
  71        </article>
  72      </section>
  73    </main>
  74
- 75    <footer>
- 76      <span>EcoPulse, 2026. Лабораторні роботи 2-5, ПЗПІ-24-6.</span>
- 77    </footer>
- 78
- 79     <script src="/static/app.js"></script>
- 80   </body>
- 81   </html>
+
+                                           11
+75    <footer>
+76      <span>EcoPulse, 2026. Лабораторні роботи 2-5, ПЗПІ-24-6.</span>
+77    </footer>
+78
+79     <script src="/static/app.js"></script>
+80   </body>
+81   </html>
 
 
 
 
-Файл: web/app.js
-  1 const state = { token: localStorage.getItem("ecopulse_token"), buildings: [] };
+                                           12
+Файл: web/app.js
+
+
+
+
+                   13
+  1 const state = { token: localStorage.getItem("ecopulse_token"), buildings: [] };
   2
   3 const el = (id) => document.getElementById(id);
   4
@@ -473,9 +477,7 @@ el("password").value }),
  47    const data = await response.json();
  48    state.token = data.access_token;
  49    localStorage.setItem("ecopulse_token", state.token);
-
-                                            10
- 50    el("login-card").classList.add("hidden");
+ 50    el("login-card").classList.add("hidden");
  51    el("dashboard").classList.remove("hidden");
  52    setStatus("Авторизовано", true);
  53    await refreshAll();
@@ -498,7 +500,9 @@ el("password").value }),
  70    state.buildings.forEach((building) => {
  71      const item = document.createElement("li");
  72      item.innerHTML = `<div><strong>${building.name}</strong><div class="meta">$
-{building.address}, ${building.city}</div></div><span class="meta">${building.area_m2}
+
+                                           14
+{building.address}, ${building.city}</div></div><span class="meta">${building.area_m2}
 м²</span>`;
  73      list.appendChild(item);
  74    });
@@ -550,9 +554,7 @@ ${device.device_type}</div></div><span class="meta">${device.status}</span>`;
 117    const canvas = el("chart");
 118    const ctx = canvas.getContext("2d");
 119    const width = canvas.clientWidth;
-
-                                           11
-120    const height = 260;
+120    const height = 260;
 121    canvas.width = width * devicePixelRatio;
 122    canvas.height = height * devicePixelRatio;
 123    ctx.scale(devicePixelRatio, devicePixelRatio);
@@ -568,17 +570,16 @@ ${device.device_type}</div></div><span class="meta">${device.status}</span>`;
 133    const max = Math.max(...points.map((p) => p.total_kwh), 1);
 134    const step = (width - pad * 2) / Math.max(points.length - 1, 1);
 135
-136     ctx.strokeStyle = "#dbe4ef";
-137     ctx.lineWidth = 1;
-138     for (let i = 0; i <= 4; i += 1) {
-139       const y = pad + ((height - pad * 2) / 4) * i;
-140       ctx.beginPath();
-141   ... (продовження у додатку)
+136    ctx.strokeStyle = "#dbe4ef";
+137    ctx.lineWidth = 1;
+138    for (let i = 0; i <= 4; i += 1) {
+139      const y = pad + ((height - pad * 2) / 4) * i;
+140      ctx.beginPath();
+141 ... (продовження у додатку)
 
 
-
-
-                                            12
+                                           15
+16
             ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
 
      Відеозапис               функціонального      тестування:
@@ -587,5 +588,5 @@ https://www.youtube.com/watch?v=________________
 
 
 
-                                  13
+                                  17
 
