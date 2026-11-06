@@ -115,7 +115,7 @@ API та веб-панелі; порт PostgreSQL не публікується.
                  5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
 
          Інтеграційні тести підтверджують працездатність системи: 12 passed in
-1.73s.
+1.80s.
          Конфігурацію Docker Compose перевірено командою docker compose
 config: успішно. Визначено сервіси api, db та iot, том ecopulse_pg, healthcheck
 PostgreSQL і залежності запуску.
@@ -135,7 +135,7 @@ HTTP 401.
 №         Перевірка               Команда / дія              Очікуваний результат      Статус
 3   Статична панель       GET /                            HTTP 200                  Пройдено
 4   Захищений маршрут     GET /api/buildings без токена    HTTP 401                  Пройдено
-5   Інтеграційні тести    python -m pytest -q              12 passed in 1.73s        Пройдено
+5   Інтеграційні тести    python -m pytest -q              12 passed in 1.80s        Пройдено
 6   Порядок запуску       depends_on + healthcheck         API після готовності БД   Пройдено
 
 
@@ -151,7 +151,7 @@ HTTP 401.
               Налаштовано мережу, змінні середовища, том даних, healthcheck
       і порядок запуску.
               Перевірено працездатність API, веб-панелі та тестів: 12 passed in
-      1.73s.
+      1.80s.
               Побудовано схему розгортання та компонентну діаграму
       системи.
               Отримано навички контейнеризації, оркестрації та перевірки
@@ -204,10 +204,7 @@ https://www.postgresql.org/docs/16/
  18   CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 
-
-
-                                             7
-Файл: docker-compose.yml
+Файл: docker-compose.yml
   1 services:
   2    db:
   3      image: postgres:16-alpine
@@ -244,15 +241,15 @@ postgresql+psycopg2://ecopulse:ecopulse@db:5432/ecopulse
  33         ECOPULSE_IOT_INTERVAL: "10"
  34      depends_on:
  35         - api
- 36
- 37 volumes:
- 38    ecopulse_pg:
 
 
+                                             7
+ 36
+ 37   volumes:
+ 38     ecopulse_pg:
 
 
-                                            8
-Файл: main.py
+Файл: main.py
   1 from contextlib import asynccontextmanager
   2 from pathlib import Path
   3
@@ -322,15 +319,9 @@ measurements, users
 
 
 
-
-                                            9
+                                            8
 Файл: web/index.html
-
-
-
-
-                       10
-  1 <!DOCTYPE html>
+  1 <!DOCTYPE html>
   2 <html lang="uk">
   3 <head>
   4    <meta charset="UTF-8" />
@@ -402,30 +393,22 @@ admin@ecopulse.ua / Admin12345!</p>
  69           <h2>Оповіщення</h2>
  70           <ul id="alert-list" class="list"></ul>
  71        </article>
- 72      </section>
+
+                                            9
+ 72      </section>
  73    </main>
  74
-
-                                           11
-75    <footer>
-76      <span>EcoPulse, 2026. Лабораторні роботи 2-5, ПЗПІ-24-6.</span>
-77    </footer>
-78
-79     <script src="/static/app.js"></script>
-80   </body>
-81   </html>
+ 75    <footer>
+ 76      <span>EcoPulse, 2026. Лабораторні роботи 2-5, ПЗПІ-24-6.</span>
+ 77    </footer>
+ 78
+ 79     <script src="/static/app.js"></script>
+ 80   </body>
+ 81   </html>
 
 
-
-
-                                           12
-Файл: web/app.js
-
-
-
-
-                   13
-  1 const state = { token: localStorage.getItem("ecopulse_token"), buildings: [] };
+Файл: web/app.js
+  1 const state = { token: localStorage.getItem("ecopulse_token"), buildings: [] };
   2
   3 const el = (id) => document.getElementById(id);
   4
@@ -485,7 +468,10 @@ el("password").value }),
  55
  56 async function refreshAll() {
  57    state.buildings = await api("/api/buildings");
- 58    renderBuildings();
+
+
+                                            10
+ 58    renderBuildings();
  59    renderBuildingSelects();
  60    await refreshDevices();
  61    await refreshAlerts();
@@ -500,9 +486,7 @@ el("password").value }),
  70    state.buildings.forEach((building) => {
  71      const item = document.createElement("li");
  72      item.innerHTML = `<div><strong>${building.name}</strong><div class="meta">$
-
-                                           14
-{building.address}, ${building.city}</div></div><span class="meta">${building.area_m2}
+{building.address}, ${building.city}</div></div><span class="meta">${building.area_m2}
 м²</span>`;
  73      list.appendChild(item);
  74    });
@@ -562,7 +546,9 @@ ${device.device_type}</div></div><span class="meta">${device.status}</span>`;
 125
 126    if (!points.length) {
 127      el("chart-hint").textContent = "Даних за обраний період немає.";
-128      return;
+
+                                           11
+128      return;
 129    }
 130    el("chart-hint").textContent = `Точок: ${points.length}`;
 131
@@ -570,16 +556,17 @@ ${device.device_type}</div></div><span class="meta">${device.status}</span>`;
 133    const max = Math.max(...points.map((p) => p.total_kwh), 1);
 134    const step = (width - pad * 2) / Math.max(points.length - 1, 1);
 135
-136    ctx.strokeStyle = "#dbe4ef";
-137    ctx.lineWidth = 1;
-138    for (let i = 0; i <= 4; i += 1) {
-139      const y = pad + ((height - pad * 2) / 4) * i;
-140      ctx.beginPath();
-141 ... (продовження у додатку)
+136     ctx.strokeStyle = "#dbe4ef";
+137     ctx.lineWidth = 1;
+138     for (let i = 0; i <= 4; i += 1) {
+139       const y = pad + ((height - pad * 2) / 4) * i;
+140       ctx.beginPath();
+141   ... (продовження у додатку)
 
 
-                                           15
-16
+
+
+                                            12
             ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
 
      Відеозапис               функціонального      тестування:
@@ -588,5 +575,5 @@ https://www.youtube.com/watch?v=________________
 
 
 
-                                  17
+                                  13
 

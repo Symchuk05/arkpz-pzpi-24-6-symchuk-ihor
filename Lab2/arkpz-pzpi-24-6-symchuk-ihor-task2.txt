@@ -148,7 +148,7 @@ ECOPULSE_DATABASE_URL, що дозволяє перемикати середов
                   5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
 
         Розроблений програмний код успішно проходить інтеграційні тести.
-Підсумковий результат запуску: 12 passed in 1.73s. Тести перевіряють
+Підсумковий результат запуску: 12 passed in 1.84s. Тести перевіряють
 автентифікацію,         CRUD            будівель,       створення    вимірювань,      агрегацію
 споживання, пошук аномалій, формування оповіщень, адміністративну
 статистику та розмежування ролей.
@@ -189,7 +189,7 @@ POST       /api/auth/token                     публічний            О�
             Реалізовано REST API з 26 маршрутами, JWT-автентифікацією та
       рольовою моделлю.
             Інтеграційні тести підтверджують працездатність API та
-      взаємодії з БД: 12 passed in 1.73s.
+      взаємодії з БД: 12 passed in 1.84s.
             Отримано практичні навички проєктування UML та ER-діаграм,
       роботи з SQLAlchemy 2.0, Pydantic v2 і FastAPI.
 
@@ -215,23 +215,14 @@ Software Architectures. - 2000.
 
 
                                    8
-            ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
+             ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
 
      Нижче наведено ключові файли програмної реалізації. Повний код
 проєкту разом із тестами та інструкцією запуску подано в архіві та
 репозиторії GitHub.
 
-
-
-
-                                9
-Файл: app/models.py
-
-
-
-
-                      10
-  1 from __future__ import annotations
+Файл: app/models.py
+  1 from __future__ import annotations
   2
   3 import datetime as dt
   4 from typing import Optional
@@ -290,7 +281,9 @@ default=utcnow)
  52          back_populates="building", cascade="all, delete-orphan"
  53      )
  54      alerts: Mapped[list[Alert]] = relationship(
- 55          back_populates="building", cascade="all, delete-orphan"
+
+                                            9
+ 55           back_populates="building", cascade="all, delete-orphan"
  56      )
  57
  58
@@ -306,9 +299,7 @@ ondelete="CASCADE"))
 default="meter")
  67      unit: Mapped[str] = mapped_column(String(16), nullable=False, default="kWh")
  68      status: Mapped[str] = mapped_column(String(32), nullable=False,
-
-                                           11
-default="active")
+default="active")
  69      installed_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
 default=utcnow)
  70      last_seen_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime,
@@ -367,7 +358,9 @@ ondelete="SET NULL"))
 113      entity: Mapped[str] = mapped_column(String(64), nullable=False)
 114      entity_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 115      details: Mapped[str] = mapped_column(Text, nullable=False, default="")
-116      created_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
+
+                                           10
+116      created_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False,
 default=utcnow, index=True)
 117
 118      user: Mapped[Optional[User]] = relationship(back_populates="audit_events")
@@ -376,97 +369,90 @@ default=utcnow, index=True)
 121 ... (продовження у додатку)
 
 
+Файл: app/schemas.py
+  1   from __future__ import annotations
+  2
+  3   import datetime as dt
+  4   from typing import Literal, Optional
+  5
+  6   from pydantic import BaseModel, ConfigDict, EmailStr, Field
+  7
+  8
+  9   class ORMModel(BaseModel):
+ 10       model_config = ConfigDict(from_attributes=True)
+ 11
+ 12
+ 13   class Token(BaseModel):
+ 14       access_token: str
+ 15       token_type: str = "bearer"
+ 16
+ 17
+ 18   class UserCreate(BaseModel):
+ 19       email: EmailStr
+ 20       full_name: str = Field(min_length=3, max_length=255)
+ 21       password: str = Field(min_length=8, max_length=128)
+ 22       role: Literal["admin", "analyst", "operator"] = "operator"
+ 23
+ 24
+ 25   class UserUpdate(BaseModel):
+ 26       full_name: Optional[str] = Field(default=None, min_length=3, max_length=255)
+ 27       role: Optional[Literal["admin", "analyst", "operator"]] = None
+ 28       is_active: Optional[bool] = None
+ 29
+ 30
+ 31   class UserOut(ORMModel):
+ 32       id: int
+ 33       email: EmailStr
+ 34       full_name: str
+ 35       role: str
+ 36       is_active: bool
+ 37       created_at: dt.datetime
+ 38
+ 39
+ 40   class BuildingCreate(BaseModel):
+ 41       name: str = Field(min_length=2, max_length=255)
+ 42       address: str = Field(min_length=3, max_length=255)
+ 43       city: str = Field(default="Харків", max_length=128)
+ 44       timezone: str = Field(default="Europe/Kyiv", max_length=64)
+ 45       area_m2: float = Field(default=0.0, ge=0.0)
+ 46
+ 47
+ 48   class BuildingUpdate(BaseModel):
+ 49       name: Optional[str] = Field(default=None, min_length=2, max_length=255)
+ 50       address: Optional[str] = Field(default=None, min_length=3, max_length=255)
+ 51       city: Optional[str] = None
+ 52       area_m2: Optional[float] = Field(default=None, ge=0.0)
+ 53
+ 54
+ 55   class BuildingOut(ORMModel):
+ 56       id: int
+ 57       name: str
+ 58       address: str
+ 59       city: str
+ 60       timezone: str
+ 61       area_m2: float
+ 62       created_at: dt.datetime
+ 63
 
 
-                                           12
-Файл: app/schemas.py
-
-
-
-
-                       13
- 1   from __future__ import annotations
- 2
- 3   import datetime as dt
- 4   from typing import Literal, Optional
- 5
- 6   from pydantic import BaseModel, ConfigDict, EmailStr, Field
- 7
- 8
- 9   class ORMModel(BaseModel):
-10       model_config = ConfigDict(from_attributes=True)
-11
-12
-13   class Token(BaseModel):
-14       access_token: str
-15       token_type: str = "bearer"
-16
-17
-18   class UserCreate(BaseModel):
-19       email: EmailStr
-20       full_name: str = Field(min_length=3, max_length=255)
-21       password: str = Field(min_length=8, max_length=128)
-22       role: Literal["admin", "analyst", "operator"] = "operator"
-23
-24
-25   class UserUpdate(BaseModel):
-26       full_name: Optional[str] = Field(default=None, min_length=3, max_length=255)
-27       role: Optional[Literal["admin", "analyst", "operator"]] = None
-28       is_active: Optional[bool] = None
-29
-30
-31   class UserOut(ORMModel):
-32       id: int
-33       email: EmailStr
-34       full_name: str
-35       role: str
-36       is_active: bool
-37       created_at: dt.datetime
-38
-39
-40   class BuildingCreate(BaseModel):
-41       name: str = Field(min_length=2, max_length=255)
-42       address: str = Field(min_length=3, max_length=255)
-43       city: str = Field(default="Харків", max_length=128)
-44       timezone: str = Field(default="Europe/Kyiv", max_length=64)
-45       area_m2: float = Field(default=0.0, ge=0.0)
-46
-47
-48   class BuildingUpdate(BaseModel):
-49       name: Optional[str] = Field(default=None, min_length=2, max_length=255)
-50       address: Optional[str] = Field(default=None, min_length=3, max_length=255)
-51       city: Optional[str] = None
-52       area_m2: Optional[float] = Field(default=None, ge=0.0)
-53
-54
-55   class BuildingOut(ORMModel):
-56       id: int
-57       name: str
-58       address: str
-59       city: str
-60       timezone: str
-61       area_m2: float
-62       created_at: dt.datetime
-63
-64
-65   class DeviceCreate(BaseModel):
-66       building_id: int
-67       serial_number: str = Field(min_length=3, max_length=128)
-68       device_type: Literal["meter", "sensor", "gateway"] = "meter"
-69       unit: str = Field(default="kWh", max_length=16)
-70
-71
-72   class DeviceOut(ORMModel):
-73       id: int
-74       building_id: int
-75       serial_number: str
-
-                                            14
- 76      device_type: str
- 77      unit: str
- 78      status: str
- 79      installed_at: dt.datetime
- 80      last_seen_at: Optional[dt.datetime]
+                                             11
+ 64
+ 65   class DeviceCreate(BaseModel):
+ 66       building_id: int
+ 67       serial_number: str = Field(min_length=3, max_length=128)
+ 68       device_type: Literal["meter", "sensor", "gateway"] = "meter"
+ 69       unit: str = Field(default="kWh", max_length=16)
+ 70
+ 71
+ 72   class DeviceOut(ORMModel):
+ 73       id: int
+ 74       building_id: int
+ 75       serial_number: str
+ 76       device_type: str
+ 77       unit: str
+ 78       status: str
+ 79       installed_at: dt.datetime
+ 80       last_seen_at: Optional[dt.datetime]
  81
  82
  83   class MeasurementCreate(BaseModel):
@@ -500,38 +486,33 @@ default=utcnow, index=True)
 111   ... (продовження у додатку)
 
 
-
-
-                                               15
-Файл: app/crud.py
-
-
-
-
-                    16
-  1 from __future__ import annotations
+Файл: app/crud.py
+  1   from __future__ import annotations
   2
-  3 import datetime as dt
-  4 from typing import Optional, Sequence
+  3   import datetime as dt
+  4   from typing import Optional, Sequence
   5
-  6 from sqlalchemy import select
-  7 from sqlalchemy.orm import Session
+  6   from sqlalchemy import select
+  7   from sqlalchemy.orm import Session
   8
-  9 from app import models, schemas
- 10 from app.security import hash_password
+  9   from app import models, schemas
+ 10   from app.security import hash_password
  11
  12
- 13 def create_user(db: Session, payload: schemas.UserCreate) -> models.User:
- 14      user = models.User(
- 15          email=str(payload.email).lower(),
- 16          full_name=payload.full_name,
- 17          hashed_password=hash_password(payload.password),
- 18          role=payload.role,
- 19      )
- 20      db.add(user)
- 21      db.commit()
- 22      db.refresh(user)
- 23      return user
+ 13   def create_user(db: Session, payload: schemas.UserCreate) -> models.User:
+ 14       user = models.User(
+ 15           email=str(payload.email).lower(),
+ 16           full_name=payload.full_name,
+ 17           hashed_password=hash_password(payload.password),
+ 18           role=payload.role,
+ 19       )
+ 20       db.add(user)
+ 21       db.commit()
+ 22       db.refresh(user)
+
+
+                                               12
+ 23      return user
  24
  25
  26 def get_user_by_email(db: Session, email: str) -> Optional[models.User]:
@@ -584,9 +565,7 @@ models.Building:
  72
  73 def list_devices(db: Session, building_id: Optional[int] = None) ->
 Sequence[models.Device]:
-
-                                           17
- 74      stmt = select(models.Device).order_by(models.Device.id)
+ 74      stmt = select(models.Device).order_by(models.Device.id)
  75      if building_id is not None:
  76          stmt = stmt.where(models.Device.building_id == building_id)
  77      return db.scalars(stmt).all()
@@ -608,7 +587,9 @@ dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
  91          value=payload.value,
  92          measured_at=measured_at,
  93          quality_flag=payload.quality_flag,
- 94      )
+
+                                           13
+ 94      )
  95      device.last_seen_at = measured_at
  96      db.add(measurement)
  97      db.commit()
@@ -634,16 +615,8 @@ select(models.Measurement).order_by(models.Measurement.measured_at.desc()).limit
 116      return db.scalars(stmt).all()
 
 
-
-
-                                           18
-Файл: app/security.py
-
-
-
-
-                        19
-  1 from __future__ import annotations
+Файл: app/security.py
+  1 from __future__ import annotations
   2
   3 import datetime as dt
   4 import hashlib
@@ -689,7 +662,10 @@ int(iterations)
  42 def create_access_token(subject: str, role: str) -> str:
  43      expires = dt.datetime.now(dt.timezone.utc) +
 dt.timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
- 44      payload = {"sub": subject, "role": role, "exp": expires}
+
+
+                                           14
+ 44      payload = {"sub": subject, "role": role, "exp": expires}
  45      return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
  46
  47
@@ -718,23 +694,18 @@ Depends(bearer_scheme)],
  69           raise HTTPException(status_code=401, detail="Користувача не знайдено або
 заблоковано")
  70      return user
-
-                                           20
-71
-72
-73   def require_roles(*roles: str):
-74       def checker(user: Annotated[User, Depends(get_current_user)]) -> User:
-75           if user.role not in roles:
-76               raise HTTPException(status_code=403, detail="Недостатньо прав доступу")
-77           return user
-78
-79      return checker
+ 71
+ 72
+ 73 def require_roles(*roles: str):
+ 74      def checker(user: Annotated[User, Depends(get_current_user)]) -> User:
+ 75           if user.role not in roles:
+ 76               raise HTTPException(status_code=403, detail="Недостатньо прав доступу")
+ 77           return user
+ 78
+ 79      return checker
 
 
-
-
-                                           21
-Файл: app/routers/buildings.py
+Файл: app/routers/buildings.py
   1 from typing import Annotated
   2
   3 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -767,7 +738,10 @@ building.name)
  28
  29 @router.get("/{building_id}", response_model=schemas.BuildingOut)
  30 def get_building(building_id: int, db: Session = Depends(get_db), _: CurrentUser =
-None):
+
+
+                                           15
+None):
  31      building = crud.get_building(db, building_id)
  32      if building is None:
  33          raise HTTPException(status_code=404, detail="Будівлю не знайдено")
@@ -800,10 +774,7 @@ CurrentUser = None):
  59      return Response(status_code=204)
 
 
-
-
-                                          22
-Файл: app/routers/analytics.py
+Файл: app/routers/analytics.py
   1   from datetime import date, timedelta
   2   from typing import Annotated
   3
@@ -843,8 +814,11 @@ CurrentUser = None):
  37       _: CurrentUser = None,
  38   ):
  39       if crud.get_device(db, device_id) is None:
- 40           raise HTTPException(status_code=404, detail="Пристрій не знайдено")
- 41       return analytics.detect_anomalies(db, device_id, threshold)
+
+
+                                             16
+ 40          raise HTTPException(status_code=404, detail="Пристрій не знайдено")
+ 41      return analytics.detect_anomalies(db, device_id, threshold)
  42
  43
  44   @router.get("/profile/{building_id}")
@@ -859,10 +833,7 @@ CurrentUser = None):
  53       return analytics.building_load_profile(db, building_id, days)
 
 
-
-
-                                             23
-Файл: main.py
+Файл: main.py
   1 from contextlib import asynccontextmanager
   2 from pathlib import Path
   3
@@ -919,28 +890,23 @@ measurements, users
  53 app.include_router(admin.router)
  54
  55 app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
- 56
+
+
+                                            17
+ 56
  57
- 58 @app.get("/", include_in_schema=False)
- 59 def dashboard():
- 60      return FileResponse(WEB_DIR / "index.html")
+ 58   @app.get("/", include_in_schema=False)
+ 59   def dashboard():
+ 60       return FileResponse(WEB_DIR / "index.html")
  61
  62
- 63 @app.get("/health")
- 64 def health() -> dict:
- 65      return {"status": "ok", "service": "ecopulse-api", "version": app.version}
+ 63   @app.get("/health")
+ 64   def health() -> dict:
+ 65       return {"status": "ok", "service": "ecopulse-api", "version": app.version}
 
 
-
-
-                                           24
-Файл: tests/test_api.py
-
-
-
-
-                          25
-  1 import datetime as dt
+Файл: tests/test_api.py
+  1 import datetime as dt
   2
   3 from fastapi.testclient import TestClient
   4
@@ -1000,7 +966,10 @@ headers=auth_headers
  53
  54      response = client.delete(f"/api/buildings/{building_id}", headers=auth_headers)
  55      assert response.status_code == 204
- 56
+
+
+                                            18
+ 56
  57
  58 def test_measurement_and_consumption(client, auth_headers):
  59      building_id = create_building(client, auth_headers, "Корпус Б")
@@ -1015,9 +984,7 @@ now.isoformat()},
  67          )
  68          assert response.status_code == 201, response.text
  69
-
-                                          26
- 70      response = client.get(
+ 70      response = client.get(
  71          "/api/analytics/consumption",
  72          params={
  73               "building_id": building_id,
@@ -1077,24 +1044,29 @@ headers=auth_headers)
 123      response = client.get("/api/admin/stats", headers=auth_headers)
 124      assert response.status_code == 200
 125      assert response.json()["users"] >= 1
-126
+
+                                           19
+126
 127      response = client.get("/api/admin/audit", headers=auth_headers)
 128      assert response.status_code == 200
 129      assert len(response.json()) >= 1
 130
 131
-132 def test_create_operator_and_forbidden_admin_access(client, auth_headers):
-133      response = client.post(
-134          "/api/users",
-135          json={
+132   def test_create_operator_and_forbidden_admin_access(client, auth_headers):
+133       response = client.post(
+134           "/api/users",
+135           json={
 136               "email": "operator@ecopulse.ua",
 137               "full_name": "Оператор Тестовий",
 138               "password": "Operator123!",
 139               "role": "operator",
-140          },
-141 ... (продовження у додатку)
-                                           27
-28
+140           },
+141   ... (продовження у додатку)
+
+
+
+
+                                            20
             ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
 
      Відеозапис               функціонального      тестування:
@@ -1103,5 +1075,5 @@ https://www.youtube.com/watch?v=________________
 
 
 
-                                  29
+                                  21
 

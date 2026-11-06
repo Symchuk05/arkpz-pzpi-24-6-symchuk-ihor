@@ -137,7 +137,7 @@ evaluate_building перевіряє добовий ліміт, стан при�
                 5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
 
      Розроблену бізнес-логіку перевірено інтеграційними тестами: 12 passed
-in 1.73s. Тести охоплюють агрегацію споживання, пошук аномалій, створення
+in 1.80s. Тести охоплюють агрегацію споживання, пошук аномалій, створення
 та закриття оповіщень, адміністративну статистику, журнал аудиту й
 розмежування ролей.
      Для перевірки агрегації створено будівлю та пристрій, передано три
@@ -176,7 +176,7 @@ in 1.73s. Тести охоплюють агрегацію споживання,
             Реалізовано адміністративні функції: управління користувачами,
       системні налаштування, статистика та журнал аудиту.
             Інтеграційні тести підтверджують коректність бізнес-правил: 12
-      passed in 1.73s.
+      passed in 1.80s.
             Отримано навички проєктування сервісного шару, статистичної
       обробки часових рядів і розмежування доступу за ролями.
 
@@ -197,23 +197,14 @@ Engineers. - 7th ed. - Wiley, 2018.
 
 
                                        7
-            ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
+             ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
 
      Нижче наведено ключові файли програмної реалізації. Повний код
 проєкту разом із тестами та інструкцією запуску подано в архіві та
 репозиторії GitHub.
 
-
-
-
-                                8
-Файл: app/services/analytics.py
-
-
-
-
-                                  9
-  1 from __future__ import annotations
+Файл: app/services/analytics.py
+  1 from __future__ import annotations
   2
   3 import datetime as dt
   4 import statistics
@@ -272,7 +263,9 @@ samples=len(values))
  56          points=points,
  57      )
  58
- 59
+
+                                            8
+ 59
  60 def detect_anomalies(
  61      db: Session,
  62      device_id: int,
@@ -288,9 +281,7 @@ samples=len(values))
  72      ).all()
  73      if len(rows) < 5:
  74          return []
-
-                                           10
- 75
+ 75
  76      values = [float(item.value) for item in rows]
  77      mean = statistics.fmean(values)
  78      deviation = statistics.pstdev(values)
@@ -302,14 +293,14 @@ samples=len(values))
  84          z_score = (float(item.value) - mean) / deviation
  85          if abs(z_score) >= z_threshold:
  86              anomalies.append(
- 87                  schemas.AnomalyOut(
- 88                      measurement_id=item.id,
- 89                      device_id=item.device_id,
- 90                      measured_at=item.measured_at,
- 91                      value=item.value,
- 92                      z_score=round(z_score, 3),
- 93                      reason="Відхилення понад поріг z-score",
- 94                  )
+ 87                   schemas.AnomalyOut(
+ 88                       measurement_id=item.id,
+ 89                       device_id=item.device_id,
+ 90                       measured_at=item.measured_at,
+ 91                       value=item.value,
+ 92                       z_score=round(z_score, 3),
+ 93                       reason="Відхилення понад поріг z-score",
+ 94                   )
  95              )
  96      return sorted(anomalies, key=lambda a: abs(a.z_score), reverse=True)
  97
@@ -338,24 +329,19 @@ building_id, day)})
 118      return result
 
 
-
-
-                                           11
-Файл: app/services/alerts.py
-
-
-
-
-                               12
-  1 from __future__ import annotations
+Файл: app/services/alerts.py
+  1   from __future__ import annotations
   2
-  3 import datetime as dt
+  3   import datetime as dt
   4
-  5 from sqlalchemy import select
-  6 from sqlalchemy.orm import Session
+  5   from sqlalchemy import select
+  6   from sqlalchemy.orm import Session
   7
-  8 from app import models, schemas
-  9 from app.config import HIGH_LOAD_KWH, OFFLINE_MINUTES
+  8   from app import models, schemas
+
+
+                                            9
+  9 from app.config import HIGH_LOAD_KWH, OFFLINE_MINUTES
  10 from app.services import analytics
  11
  12
@@ -422,17 +408,17 @@ None) -> bool:
  71           if device.last_seen_at and (now - device.last_seen_at).total_seconds() >
 OFFLINE_MINUTES * 60:
  72                alert = _raise_alert(
-
-                                          13
- 73                   db,
- 74                   building_id,
- 75                   device.id,
- 76                   "device_offline",
- 77                   "warning",
- 78                   f"Пристрій {device.serial_number} не передавав дані понад
+ 73                    db,
+ 74                    building_id,
+ 75                    device.id,
+ 76                    "device_offline",
+ 77                    "warning",
+ 78                    f"Пристрій {device.serial_number} не передавав дані понад
 {OFFLINE_MINUTES} хв",
- 79              )
- 80              if alert:
+ 79                )
+
+                                          10
+ 80              if alert:
  81                   created.append(alert)
  82          for anomaly in analytics.detect_anomalies(db, device.id)[:1]:
  83              alert = _raise_alert(
@@ -468,16 +454,8 @@ OFFLINE_MINUTES * 60:
 112      return alert
 
 
-
-
-                                           14
-Файл: app/services/admin.py
-
-
-
-
-                              15
-  1 from __future__ import annotations
+Файл: app/services/admin.py
+  1 from __future__ import annotations
   2
   3 from sqlalchemy import func, select
   4 from sqlalchemy.orm import Session
@@ -513,48 +491,49 @@ OFFLINE_MINUTES * 60:
  34
 db.scalars(select(models.AuditLog).order_by(models.AuditLog.created_at.desc()).limit(limi
 t)).all()
- 35       )
+
+
+                                           11
+ 35      )
  36
  37
  38 def get_setting(db: Session, key: str, default: str | None = None) -> str | None:
- 39       item = db.get(models.Setting, key)
- 40       return item.value if item else default
+ 39      item = db.get(models.Setting, key)
+ 40      return item.value if item else default
  41
  42
  43 def set_setting(db: Session, key: str, value: str) -> models.Setting:
- 44       item = db.get(models.Setting, key)
- 45       if item is None:
- 46           item = models.Setting(key=key, value=value)
- 47           db.add(item)
- 48       else:
- 49           item.value = value
- 50       db.commit()
- 51       db.refresh(item)
- 52       return item
+ 44      item = db.get(models.Setting, key)
+ 45      if item is None:
+ 46          item = models.Setting(key=key, value=value)
+ 47          db.add(item)
+ 48      else:
+ 49          item.value = value
+ 50      db.commit()
+ 51      db.refresh(item)
+ 52      return item
  53
  54
  55 def list_settings(db: Session) -> list[models.Setting]:
- 56       return
+ 56      return
 list(db.scalars(select(models.Setting).order_by(models.Setting.key)).all())
  57
  58
  59 def system_stats(db: Session) -> schemas.SystemStats:
- 60       open_alerts = db.scalar(
+ 60      open_alerts = db.scalar(
  61
 select(func.count(models.Alert.id)).where(models.Alert.resolved_at.is_(None))
- 62       )
- 63       return schemas.SystemStats(
- 64           users=db.scalar(select(func.count(models.User.id))) or 0,
- 65           buildings=db.scalar(select(func.count(models.Building.id))) or 0,
- 66           devices=db.scalar(select(func.count(models.Device.id))) or 0,
- 67           measurements=db.scalar(select(func.count(models.Measurement.id))) or 0,
- 68           open_alerts=open_alerts or 0,
- 69       )
+ 62      )
+ 63      return schemas.SystemStats(
+ 64          users=db.scalar(select(func.count(models.User.id))) or 0,
+ 65          buildings=db.scalar(select(func.count(models.Building.id))) or 0,
+ 66          devices=db.scalar(select(func.count(models.Device.id))) or 0,
+ 67          measurements=db.scalar(select(func.count(models.Measurement.id))) or 0,
+ 68          open_alerts=open_alerts or 0,
+ 69      )
 
 
-
-                                           16
-Файл: app/routers/analytics.py
+Файл: app/routers/analytics.py
   1   from datetime import date, timedelta
   2   from typing import Annotated
   3
@@ -588,14 +567,17 @@ select(func.count(models.Alert.id)).where(models.Alert.resolved_at.is_(None))
  31
  32   @router.get("/anomalies", response_model=list[schemas.AnomalyOut])
  33   def anomalies(
- 34       device_id: int,
- 35       threshold: float = Query(default=3.0, ge=0.5, le=10.0),
- 36       db: Session = Depends(get_db),
- 37       _: CurrentUser = None,
+
+
+                                             12
+ 34        device_id: int,
+ 35        threshold: float = Query(default=3.0, ge=0.5, le=10.0),
+ 36        db: Session = Depends(get_db),
+ 37        _: CurrentUser = None,
  38   ):
- 39       if crud.get_device(db, device_id) is None:
- 40           raise HTTPException(status_code=404, detail="Пристрій не знайдено")
- 41       return analytics.detect_anomalies(db, device_id, threshold)
+ 39        if crud.get_device(db, device_id) is None:
+ 40            raise HTTPException(status_code=404, detail="Пристрій не знайдено")
+ 41        return analytics.detect_anomalies(db, device_id, threshold)
  42
  43
  44   @router.get("/profile/{building_id}")
@@ -610,10 +592,7 @@ select(func.count(models.Alert.id)).where(models.Alert.resolved_at.is_(None))
  53       return analytics.building_load_profile(db, building_id, days)
 
 
-
-
-                                             17
-Файл: app/routers/admin.py
+Файл: app/routers/admin.py
   1 from typing import Annotated
   2
   3 from fastapi import APIRouter, Depends
@@ -654,24 +633,19 @@ f"{key}={payload.value}")
  36      return item
 
 
-
-
-                                           18
-Файл: tests/test_api.py
-
-
-
-
-                          19
-  1 import datetime as dt
+Файл: tests/test_api.py
+  1 import datetime as dt
   2
   3 from fastapi.testclient import TestClient
   4
   5
   6 def create_building(client: TestClient, headers: dict, name: str = "Корпус А") ->
 int:
-  7      response = client.post(
-  8          "/api/buildings",
+  7     response = client.post(
+
+
+                                             13
+  8          "/api/buildings",
   9          json={"name": name, "address": "вул. Науки, 14", "city": "Харків",
 "area_m2": 1200.5},
  10          headers=headers,
@@ -738,9 +712,7 @@ now.isoformat()},
  67          )
  68          assert response.status_code == 201, response.text
  69
-
-                                          20
- 70      response = client.get(
+ 70      response = client.get(
  71          "/api/analytics/consumption",
  72          params={
  73               "building_id": building_id,
@@ -748,7 +720,9 @@ now.isoformat()},
  75               "date_to": now.date().isoformat(),
  76               "period": "day",
  77          },
- 78          headers=auth_headers,
+
+                                          14
+ 78          headers=auth_headers,
  79      )
  80      assert response.status_code == 200, response.text
  81      assert response.json()["total_kwh"] == 30.5
@@ -815,9 +789,7 @@ headers=auth_headers)
 138               "password": "Operator123!",
 139               "role": "operator",
 140          },
-
-                                           21
-141          headers=auth_headers,
+141          headers=auth_headers,
 142      )
 143      assert response.status_code == 201, response.text
 144
@@ -825,14 +797,16 @@ headers=auth_headers)
 146          "/api/auth/token",
 147          json={"email": "operator@ecopulse.ua", "password": "Operator123!"},
 148      ).json()["access_token"]
-149      response = client.get("/api/admin/stats", headers={"Authorization": f"Bearer
+
+                                           15
+149      response = client.get("/api/admin/stats", headers={"Authorization": f"Bearer
 {token}"})
 150      assert response.status_code == 403
 
 
 
 
-                                           22
+                                           16
             ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
 
      Відеозапис               функціонального      тестування:
@@ -841,5 +815,5 @@ https://www.youtube.com/watch?v=________________
 
 
 
-                                  23
+                                  17
 

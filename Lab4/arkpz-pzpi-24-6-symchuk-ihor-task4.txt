@@ -134,7 +134,7 @@ API винесені в змінні середовища.
                        6
                 5 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
 
-     Тести IoT-клієнта успішно пройдено: 12 passed in 1.73s. Перевірено
+     Тести IoT-клієнта успішно пройдено: 12 passed in 1.80s. Перевірено
 детермінованість давача, успішну пакетну передачу з автентифікацією та
 буферизацію у разі помилки сервера.
      У тесті успішної передачі клієнт виконав один запит автентифікації та
@@ -164,7 +164,7 @@ API винесені в змінні середовища.
      JWT-автентифікацією.
             Забезпечено надійність: повторні спроби, експоненційна
      затримка та локальний буфер на випадок відсутності мережі.
-            Тести підтверджують працездатність клієнта: 12 passed in 1.73s.
+            Тести підтверджують працездатність клієнта: 12 passed in 1.80s.
                                                7
           Отримано навички проєктування IoT-рішень, роботи з HTTP-
      клієнтом і тестування мережевої взаємодії.
@@ -210,8 +210,6 @@ API винесені в змінні середовища.
  17       max_retries: int = int(os.getenv("ECOPULSE_IOT_RETRIES", "3"))
 
 
-
-
 Файл: iot/sensors.py
   1 from __future__ import annotations
   2
@@ -243,21 +241,16 @@ API винесені в змінні середовища.
  27         return SensorReading(value=value)
 
 
+Файл: iot/client.py
+  1   from __future__ import annotations
+  2
+  3   import json
+  4   import logging
+  5   import time
 
 
                                              9
-Файл: iot/client.py
-
-
-
-
-                      10
-  1 from __future__ import annotations
-  2
-  3 import json
-  4 import logging
-  5 import time
-  6 from pathlib import Path
+  6 from pathlib import Path
   7 from typing import Iterable
   8
   9 import httpx
@@ -327,14 +320,14 @@ self.config.max_retries, exc)
  70                    time.sleep(min(2 ** attempt * 0.1, 2.0))
  71           logger.error("Не вдалося передати пакет: %s", last_error)
  72           self._append_buffer(payload)
-
-                                           11
- 73          return False
+ 73           return False
  74
  75      def _append_buffer(self, payload: dict) -> None:
- 76          existing = []
- 77          if self._buffer_path.exists():
- 78               try:
+ 76           existing = []
+ 77           if self._buffer_path.exists():
+
+                                           10
+ 78               try:
  79                    existing = json.loads(self._buffer_path.read_text(encoding="utf-8"))
  80               except json.JSONDecodeError:
  81                    existing = []
@@ -389,10 +382,7 @@ encoding="utf-8")
 128          }
 
 
-
-
-                                            12
-Файл: iot/runner.py
+Файл: iot/runner.py
   1 from __future__ import annotations
   2
   3 import argparse
@@ -410,7 +400,10 @@ encoding="utf-8")
  14
  15 def main() -> None:
  16      parser = argparse.ArgumentParser(description="EcoPulse IoT client")
- 17      parser.add_argument("--show-config", action="store_true", help="показати поточну
+
+
+                                            11
+ 17      parser.add_argument("--show-config", action="store_true", help="показати поточну
 конфігурацію")
  18      parser.add_argument("--reset-buffer", action="store_true", help="очистити
 локальний буфер")
@@ -448,45 +441,45 @@ encoding="utf-8")
  49      main()
 
 
-
-
-                                           13
-Файл: tests/test_iot.py
-  1 import json
+Файл: tests/test_iot.py
+  1   import json
   2
-  3 import httpx
+  3   import httpx
   4
-  5 from iot.client import EcoPulseIoTClient
-  6 from iot.config import IoTConfig
-  7 from iot.sensors import EnergyMeter, SensorReading
+  5   from iot.client import EcoPulseIoTClient
+  6   from iot.config import IoTConfig
+  7   from iot.sensors import EnergyMeter, SensorReading
   8
   9
- 10 def make_config(tmp_path) -> IoTConfig:
- 11      return IoTConfig(
- 12          api_url="http://testserver",
- 13          device_id=1,
- 14          buffer_path=str(tmp_path / "buffer.json"),
- 15          max_retries=1,
- 16      )
+ 10   def make_config(tmp_path) -> IoTConfig:
+ 11       return IoTConfig(
+ 12           api_url="http://testserver",
+ 13           device_id=1,
+ 14           buffer_path=str(tmp_path / "buffer.json"),
+ 15           max_retries=1,
+ 16       )
  17
  18
- 19 def test_meter_is_deterministic():
- 20      first = [EnergyMeter(seed=7).read().value for _ in range(3)]
- 21      second = [EnergyMeter(seed=7).read().value for _ in range(3)]
- 22      assert first == second
- 23      assert all(value >= 0 for value in first)
+ 19   def test_meter_is_deterministic():
+ 20       first = [EnergyMeter(seed=7).read().value for _ in range(3)]
+ 21       second = [EnergyMeter(seed=7).read().value for _ in range(3)]
+ 22       assert first == second
+ 23       assert all(value >= 0 for value in first)
  24
  25
- 26 def test_send_batch_success(tmp_path):
- 27      calls = {"auth": 0, "batch": 0}
+ 26   def test_send_batch_success(tmp_path):
+ 27       calls = {"auth": 0, "batch": 0}
  28
- 29      def handler(request: httpx.Request) -> httpx.Response:
- 30          if request.url.path == "/api/auth/token":
- 31              calls["auth"] += 1
- 32              return httpx.Response(200, json={"access_token": "token"})
- 33          if request.url.path == "/api/measurements/batch":
- 34              calls["batch"] += 1
- 35              return httpx.Response(201, json=[])
+ 29       def handler(request: httpx.Request) -> httpx.Response:
+ 30           if request.url.path == "/api/auth/token":
+ 31               calls["auth"] += 1
+ 32               return httpx.Response(200, json={"access_token": "token"})
+ 33           if request.url.path == "/api/measurements/batch":
+ 34               calls["batch"] += 1
+
+
+                                               12
+ 35              return httpx.Response(201, json=[])
  36          return httpx.Response(404)
  37
  38      client = EcoPulseIoTClient(make_config(tmp_path),
@@ -512,7 +505,7 @@ httpx.Client(transport=httpx.MockTransport(handler)))
 
 
 
-                                           14
+                                           13
             ДОДАТОК Б. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
 
      Відеозапис               функціонального      тестування:
@@ -521,5 +514,5 @@ https://www.youtube.com/watch?v=________________
 
 
 
-                                  15
+                                  14
 
