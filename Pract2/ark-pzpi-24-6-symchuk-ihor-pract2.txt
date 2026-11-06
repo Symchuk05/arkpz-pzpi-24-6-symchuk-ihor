@@ -30,229 +30,66 @@
 
 
                                  1
-                                  1 ІСТОРІЯ ЗМІН
+                                  1 МЕТА РОБОТИ
 
-     Таблиця 1.1 - Історія змін звіту
+     Навчитися      визначати       запахи        коду   та    застосовувати      методи
+рефакторингу з книги Мартіна «Чистий код» на власних прикладах, не
+змінюючи зовнішню поведінку програм.
 
-           №                 Дата                  Версія            Опис змін
-           1         30.10.2026              1.0               Створено звіт, розділи
-                                                               завдання та опису
-                                                               роботи
-           2         30.10.2026              1.1               Додано презентацію,
-                                                               відеозапис і
-                                                               програмні приклади
+                                  2 ІСТОРІЯ ЗМІН
+
+     Таблиця 2.1 - Історія змін звіту
+
+           №                 Дата                     Версія               Опис змін
+           1         30.10.2026                 0.1                   Створено розділ
+                                                                      «Завдання»
+           2         30.10.2026                 1.0                   Створено розділ
+                                                                      «Опис виконаної
+                                                                      роботи», додано
+                                                                      приклади коду
 
 
 
-                                    2 ЗАВДАННЯ
+                                    3 ЗАВДАННЯ
 
-     Підготувати      доповідь      на   тему      «Методи   рефакторингу       коду
-програмного забезпечення».
-     Обрати три методи рефакторингу з книги Мартіна Р. «Чистий код:
-створення і рефакторинг за допомогою AGILE» та описати їх із прикладами.
-     Оформити презентацію українською мовою на 12 слайдів із номерами
-слайдів.
-     Записати відео 7-9 хвилин, опублікувати на YouTube і додати
-хронологічний опис.
-     Оформити звіт за ДСТУ 3008:2015 та завантажити PDF у Moodle.
+     Підготувати     презентацію        у    форматі      PDF    на     тему    «Методи
+рефакторингу коду програмного забезпечення», українською мовою.
+     Обрати три методи рефакторингу з книги Мартін Р. Чистий код:
+створення і рефакторинг за допомогою AGILE (Фабула, 2019).
+     Для кожного методу навести опис проблеми, код до і після, пояснення
+переваг.
+     Оформити звіт за структурою: титульна сторінка, мета роботи, історія
+змін, завдання, опис роботи, висновки, джерела, додатки.
+     Зберегти звіт у PDF з іменем pzpi-24-6-symchuk-ihor-Refactoring
+Methods.pdf.
+     Завантажити приклади коду у GitHub-репозиторій.
 
-                      3 ОПИС ВИКОНАНОЇ РОБОТИ
 
-3.1 Поняття рефакторингу та запахи коду
 
-     Рефакторинг - це впорядкована зміна внутрішньої структури програми
+
+                                            2
+                         4 ОПИС ВИКОНАНОЇ РОБОТИ
+
+4.1 Рефакторинг і запахи коду
+
+      Рефакторинг - це впорядкована зміна внутрішньої структури програми
 без зміни її зовнішньої поведінки. Він не додає нових функцій, а робить код
-зрозумілішим і дешевшим у супроводі. Рефакторинг виконується малими
-кроками, кожен з яких підтверджується тестами.
-     Сигналами до рефакторингу є запахи коду: довгі методи, дублювання,
+зрозумілішим і дешевшим у супроводі. Кожен крок підтверджується тестами.
+      Сигналами до рефакторингу є запахи коду: довгі методи, дублювання,
 велика кількість параметрів, магічні числа, глибока вкладеність умов,
 тимчасові змінні з незрозумілим призначенням.
 
-
-
-                                         2
-3.2 Extract Method
-
-      Метод Extract Method виділяє фрагмент коду в окрему функцію з
-назвою, що описує результат. Це зменшує розмір вихідного методу, знижує
-цикломатичну складність і дозволяє повторно використовувати виділену
-логіку.
-      У прикладі обчислення суми, знижки та друку розділено на три
-функції. Кожна з них тестується окремо, а зміна правил знижки не впливає на
-форматування рахунку.
-
-      Таблиця 3.1 - Порівняння до і після Extract Method
-
-         Показник                       До                            Після
-          Функцій           1                              3
-     Відповідальностей      3                              1 на функцію
-        Тестованість        низька                         висока
-   Повторне використання    відсутнє                       є
-
-
-
-3.3 Replace Temp with Query
-
-      Метод Replace Temp with Query замінює тимчасову змінну викликом
-методу, який обчислює це значення. Це прибирає дублювання та робить
-обчислення доступним в інших частинах програми.
-      Замість локальних total і discount використовуються calculate_subtotal і
-calculate_discount. Значення обчислюються в одному місці, тому їх
-неможливо розсинхронізувати.
-
-3.4 Introduce Parameter Object
-
-      Метод Introduce Parameter Object об'єднує параметри, які завжди
-передаються разом, у self-contained об'єкт. Це зменшує кількість аргументів і
-дає єдине місце для валідації та розширення.
-      Наприклад, період звіту (date_from, date_to, period) стає об'єктом
-ReportPeriod. Сигнатура create_report стає коротшою, а валідація періоду
-виконується один раз.
-
-
-                                         3
-3.5 Безпека та інструменти
-
-      Перед рефакторингом потрібні тести, що фіксують поточну поведінку.
-Зміни виконуються малими кроками, після кожного запускаються тести та
-перевіряється diff. IDE автоматизує Extract Method, Rename та Introduce
-Parameter.
-      Метрики до і після - цикломатична складність, дублювання, розмір
-методів, кількість параметрів - допомагають об'єктивно оцінити ефект.
-
-      Таблиця 3.2 - Інструменти рефакторингу
-
-                Інструмент                                      Роль
-             PyCharm / VS Code              Автоматичні рефакторинги
-                    Ruff                    Лінтинг і виправлення
-                   Radon                    Цикломатична складність
-                   pytest                   Захист від регресій
-                    Git                     Малі атомарні коміти
-
-
-
-                                   4 ВИСНОВКИ
-
-            Розглянуто поняття рефакторингу та основні запахи коду.
-            Описано три методи: Extract Method, Replace Temp with Query та
-      Introduce Parameter Object, наведено приклади до і після.
-            Показано, що рефакторинг зменшує складність і дублювання, не
-      змінюючи поведінку.
-            Обґрунтовано необхідність тестів, малих кроків і code review.
-            Отримано навички підготовки презентації та звіту за ДСТУ
-      3008:2015.
-
-                         5 ВИКОРИСТАНІ ДЖЕРЕЛА
-
-      1. Martin R. C. Clean Code: A Handbook of Agile Software Craftsmanship.
-- Prentice Hall, 2008. - 464 p.
-      2. Fowler M. Refactoring: Improving the Design of Existing Code. - 2nd ed.
-- Addison-Wesley, 2018. - 448 p.
-      3. Документація Ruff. - Режим доступу: https://docs.astral.sh/ruff/
-
-                                        4
-     4. Документація Radon. - Режим доступу: https://radon.readthedocs.io/
-     5. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
-оформлювання. - Київ: ДП УкрНДНЦ, 2016.
-
-
-
-
-                                     5
-                  ДОДАТОК А. ВІДЕОЗАПИС ДОПОВІДІ
-
-     Відеозапис         доповіді:       https://www.youtube.com/watch?
-v=________________
-
-
-
-
-                                    6
-ДОДАТОК Б. СЛАЙДИ ПРЕЗЕНТАЦІЇ
-
-
-
-
-    Рисунок Б.1 - Слайд 1 презентації
-
-
-
-
-    Рисунок Б.2 - Слайд 2 презентації
-
-
-
-
-                   7
-Рисунок Б.3 - Слайд 3 презентації
-
-
-
-
-Рисунок Б.4 - Слайд 4 презентації
-
-
-
-
-               8
-Рисунок Б.5 - Слайд 5 презентації
-
-
-
-
-Рисунок Б.6 - Слайд 6 презентації
-
-
-
-
-               9
-Рисунок Б.7 - Слайд 7 презентації
-
-
-
-
-Рисунок Б.8 - Слайд 8 презентації
-
-
-
-
-               10
- Рисунок Б.9 - Слайд 9 презентації
-
-
-
-
-Рисунок Б.10 - Слайд 10 презентації
-
-
-
-
-                11
-Рисунок Б.11 - Слайд 11 презентації
-
-
-
-
-Рисунок Б.12 - Слайд 12 презентації
-
-
-
-
-                12
- ДОДАТОК В. РЕЗУЛЬТАТИ ВИКОНАННЯ
-
-
-
-
-Рисунок В.1 - Виконання прикладу коду в терміналі Linux
-
-
-
-
-                          13
-                       ДОДАТОК Г. ПРОГРАМНИЙ КОД
-
-Файл: before_refactoring.py
+4.2 Extract Method
+
+      Опис проблеми. Метод print_invoice одночасно обчислює суму,
+розраховує знижку і друкує результат. Будь-яка зміна формату звіту зачіпає
+обчислення, а тестування потребує перехоплення виведення.
+      Застосування. Обчислення суми і знижки виділено в окремі функції.
+print_invoice відповідає лише за виведення.
+      Переваги. Методи стали коротшими, кожен має одну причину для
+зміни, з'явилася можливість повторного використання і окремого тестування.
+
+Файл: Код до рефакторингу
   1   def print_invoice(items):
   2       total = 0
   3       for item in items:
@@ -266,7 +103,8 @@ v=________________
 
 
 
-Файл: after_refactoring.py
+                                             3
+Файл: Код після рефакторингу
   1   def calculate_subtotal(items: list[dict]) -> float:
   2       return sum(item["price"] * item["qty"] for item in items)
   3
@@ -285,5 +123,384 @@ v=________________
 
 
 
-                                            14
+4.3 Replace Temp with Query
+
+      Опис проблеми. Проміжні значення total і discount існують лише
+всередині одного методу. Інший код змушений повторювати ту саму
+формулу, і копії поступово розсинхронізуються.
+      Застосування. Обчислення винесено в методи subtotal і discount.
+invoice_total викликає їх замість локальних змінних.
+      Переваги. Формула існує в одному місці, її можна перевірити тестом і
+використати в інших частинах програми.
+
+Файл: Код до рефакторингу
+  1   def invoice_total(items):
+  2       total = sum(item["price"] * item["qty"] for item in items)
+  3       discount = total * 0.1 if total > 1000 else 0
+  4       return total - discount
+  5
+  6
+  7   if __name__ == "__main__":
+  8       print(invoice_total([{"price": 250.0, "qty": 2}, {"price": 400.0, "qty": 3}]))
+
+
+
+
+Файл: Код після рефакторингу
+  1   def subtotal(items: list[dict]) -> float:
+  2       return sum(item["price"] * item["qty"] for item in items)
+  3
+  4
+  5   def discount(items: list[dict], threshold: float = 1000.0) -> float:
+  6       return subtotal(items) * 0.1 if subtotal(items) > threshold else 0.0
+  7
+  8
+  9   def invoice_total(items: list[dict]) -> float:
+ 10       return subtotal(items) - discount(items)
+ 11
+ 12
+ 13   if __name__ == "__main__":
+ 14       print(invoice_total([{"price": 250.0, "qty": 2}, {"price": 400.0, "qty": 3}]))
+
+                                             4
+4.4 Introduce Parameter Object
+
+      Опис проблеми. Функція create_report приймає date_from, date_to і
+period, які завжди передаються разом. Валідація повторюється в кожному
+виклику, а додавання нового поля змінює всі місця виклику.
+      Застосування. Період звіту описано класом ReportPeriod з методом
+validate. create_report приймає один об'єкт.
+      Переваги. Сигнатура скоротилася, валідація виконується в одному
+місці, нові поля не ламають наявні виклики.
+
+Файл: Код до рефакторингу
+  1   def create_report(date_from, date_to, period, rows):
+  2       if not date_from or not date_to:
+  3           raise ValueError("Не вказано межі періоду")
+  4       if period not in ("day", "week", "month"):
+  5           raise ValueError("Невідомий період")
+  6       return {"from": date_from, "to": date_to, "period": period, "rows": rows}
+
+
+
+
+Файл: Код після рефакторингу
+  1   from dataclasses import dataclass
+  2
+  3
+  4   @dataclass(frozen=True)
+  5   class ReportPeriod:
+  6       date_from: str
+  7       date_to: str
+  8       period: str
+  9
+ 10       def validate(self) -> None:
+ 11           if not self.date_from or not self.date_to:
+ 12               raise ValueError("Не вказано межі періоду")
+ 13           if self.period not in ("day", "week", "month"):
+ 14               raise ValueError("Невідомий період")
+ 15
+ 16
+ 17   def create_report(period: ReportPeriod, rows: list[dict]) -> dict:
+ 18       period.validate()
+ 19       return {"from": period.date_from, "to": period.date_to,
+ 20               "period": period.period, "rows": rows}
+
+
+
+
+                                             5
+4.5 Безпека змін та інструменти
+
+      Перед рефакторингом потрібні тести, що фіксують поточну поведінку.
+Зміни виконуються малими кроками, після кожного запускаються тести і
+перевіряється diff.
+      IDE автоматизує Extract Method, Rename і Introduce Parameter Object.
+Radon вимірює цикломатичну складність до і після. Git зберігає історію для
+відкату.
+
+      Таблиця 4.1 - Інструменти рефакторингу
+
+                 Інструмент                                    Роль
+              PyCharm / VS Code            Автоматичні рефакторинги
+                     Ruff                  Лінтинг і виправлення
+                    Radon                  Цикломатична складність
+                    pytest                 Захист від регресій
+                     Git                   Малі атомарні коміти
+
+
+
+4.6 Результати перевірки
+
+      Обидві версії прикладу обробляють однаковий набір позицій і
+друкують однакові значення: Разом 1700.0, Знижка 170.0, До сплати 1530.0.
+Це підтверджує, що зовнішня поведінка не змінилася.
+      Після виділення методів кожна функція має одну відповідальність, а
+формули знижки існують в одному місці.
+
+Файл: Фактичний вивід програми
+  1   Разом: 1700.0
+  2   Знижка: 170.0
+  3   До сплати: 1530.0
+
+
+
+
+                                  5 ВИСНОВКИ
+
+             Розглянуто поняття рефакторингу та основні запахи коду.
+             Застосовано три методи: Extract Method, Replace Temp with
+      Query, Introduce Parameter Object.
+
+
+
+                                       6
+           Для кожного методу наведено код до і після та пояснено
+      переваги.
+           Підтверджено, що зовнішня поведінка програм не змінилася.
+           Обґрунтовано необхідність тестів, малих кроків і перевірки diff.
+
+                       6 ВИКОРИСТАНІ ДЖЕРЕЛА
+
+      1. Мартін Р. Чистий код: створення і рефакторинг за допомогою
+AGILE. - Фабула, 2019. - 416 с.
+      2. Fowler M. Refactoring: Improving the Design of Existing Code. - 2nd ed.
+- Addison-Wesley, 2018. - 448 p.
+      3. Документація Radon. - Режим доступу: https://radon.readthedocs.io/
+      4. Документація Ruff. - Режим доступу: https://docs.astral.sh/ruff/
+      5. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
+оформлювання. - Київ: ДП УкрНДНЦ, 2016.
+
+
+
+
+                                        7
+          ДОДАТОК А. ВІДЕОЗАПИС ДОПОВІДІ
+
+Відеозапис доповіді представлено на практичному занятті.
+
+
+
+
+                               8
+ДОДАТОК Б. СЛАЙДИ ПРЕЗЕНТАЦІЇ
+
+
+
+
+     Рисунок Б.1 - Титульний слайд
+
+
+
+
+      Рисунок Б.2 - Зміст доповіді
+
+
+
+
+                   9
+Рисунок Б.3 - Рефакторинг і запахи коду
+
+
+
+
+Рисунок Б.4 - Extract Method: проблема
+
+
+
+
+                  10
+     Рисунок Б.5 - Extract Method: рішення
+
+
+
+
+Рисунок Б.6 - Replace Temp with Query: проблема
+
+
+
+
+                      11
+ Рисунок Б.7 - Replace Temp with Query: рішення
+
+
+
+
+Рисунок Б.8 - Introduce Parameter Object: проблема
+
+
+
+
+                       12
+Рисунок Б.9 - Introduce Parameter Object: рішення
+
+
+
+
+  Рисунок Б.10 - Безпека змін та інструменти
+
+
+
+
+                       13
+Рисунок Б.11 - Результати перевірки
+
+
+
+
+     Рисунок Б.12 - Висновки
+
+
+
+
+                14
+Рисунок Б.13 - Джерела
+
+
+
+
+         15
+                        ДОДАТОК В. ПРОГРАМНИЙ КОД
+
+В.1 Extract Method: код до
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract2/ark-pzpi-24-6-
+symchuk-ihor-pract2/before_refactoring.py
+
+Файл: before_refactoring.py
+   1   def print_invoice(items):
+   2       total = 0
+   3       for item in items:
+   4           total += item["price"] * item["qty"]
+   5       discount = total * 0.1 if total > 1000 else 0
+   6       final = total - discount
+   7       print("Разом:", total)
+   8       print("Знижка:", discount)
+   9       print("До сплати:", final)
+
+
+
+
+В.2 Extract Method: код після
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract2/ark-pzpi-24-6-
+symchuk-ihor-pract2/after_refactoring.py
+
+Файл: after_refactoring.py
+   1   def calculate_subtotal(items: list[dict]) -> float:
+   2       return sum(item["price"] * item["qty"] for item in items)
+   3
+   4
+   5   def calculate_discount(subtotal: float, threshold: float = 1000.0) -> float:
+   6       return subtotal * 0.1 if subtotal > threshold else 0.0
+   7
+   8
+   9   def print_invoice(items: list[dict]) -> None:
+  10       subtotal = calculate_subtotal(items)
+  11       discount = calculate_discount(subtotal)
+  12       print("Разом:", subtotal)
+  13       print("Знижка:", discount)
+  14       print("До сплати:", subtotal - discount)
+
+
+
+
+В.3 Replace Temp with Query: код до
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract2/ark-pzpi-24-6-
+symchuk-ihor-pract2/temp_before.py
+
+
+
+
+                                             16
+Файл: temp_before.py
+   1   def invoice_total(items):
+   2       total = sum(item["price"] * item["qty"] for item in items)
+   3       discount = total * 0.1 if total > 1000 else 0
+   4       return total - discount
+   5
+   6
+   7   if __name__ == "__main__":
+   8       print(invoice_total([{"price": 250.0, "qty": 2}, {"price": 400.0, "qty": 3}]))
+
+
+
+
+В.4 Replace Temp with Query: код після
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract2/ark-pzpi-24-6-
+symchuk-ihor-pract2/temp_after.py
+
+Файл: temp_after.py
+   1   def subtotal(items: list[dict]) -> float:
+   2       return sum(item["price"] * item["qty"] for item in items)
+   3
+   4
+   5   def discount(items: list[dict], threshold: float = 1000.0) -> float:
+   6       return subtotal(items) * 0.1 if subtotal(items) > threshold else 0.0
+   7
+   8
+   9   def invoice_total(items: list[dict]) -> float:
+  10       return subtotal(items) - discount(items)
+  11
+  12
+  13   if __name__ == "__main__":
+  14       print(invoice_total([{"price": 250.0, "qty": 2}, {"price": 400.0, "qty": 3}]))
+
+
+
+
+В.5 Introduce Parameter Object: код до
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract2/ark-pzpi-24-6-
+symchuk-ihor-pract2/params_before.py
+
+Файл: params_before.py
+   1   def create_report(date_from, date_to, period, rows):
+   2       if not date_from or not date_to:
+   3           raise ValueError("Не вказано межі періоду")
+   4       if period not in ("day", "week", "month"):
+   5           raise ValueError("Невідомий період")
+   6       return {"from": date_from, "to": date_to, "period": period, "rows": rows}
+
+
+
+
+В.6 Introduce Parameter Object: код після
+
+
+
+
+                                             17
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract2/ark-pzpi-24-6-
+symchuk-ihor-pract2/params_after.py
+
+Файл: params_after.py
+   1   from dataclasses import dataclass
+   2
+   3
+   4   @dataclass(frozen=True)
+   5   class ReportPeriod:
+   6       date_from: str
+   7       date_to: str
+   8       period: str
+   9
+  10       def validate(self) -> None:
+  11           if not self.date_from or not self.date_to:
+  12               raise ValueError("Не вказано межі періоду")
+  13           if self.period not in ("day", "week", "month"):
+  14               raise ValueError("Невідомий період")
+  15
+  16
+  17   def create_report(period: ReportPeriod, rows: list[dict]) -> dict:
+  18       period.validate()
+  19       return {"from": period.date_from, "to": period.date_to,
+  20               "period": period.period, "rows": rows}
+
+
+
+
+                                             18
 

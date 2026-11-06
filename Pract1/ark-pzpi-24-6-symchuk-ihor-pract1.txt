@@ -30,286 +30,774 @@
 
 
                                  1
-                                  1 ІСТОРІЯ ЗМІН
+                                  1 МЕТА РОБОТИ
 
-     Таблиця 1.1 - Історія змін звіту
+     Дослідити основні рекомендації оформлення коду для Python, показати
+їх на прикладах і обґрунтувати вплив на читабельність, супровід та
+тестування.
 
-          №                  Дата                 Версія             Опис змін
-          1          30.10.2026             1.0                Створено звіт, розділи
-                                                               завдання та опису
-                                                               роботи
-          2          30.10.2026             1.1                Додано презентацію,
-                                                               відеозапис і
-                                                               програмні приклади
+                                  2 ІСТОРІЯ ЗМІН
 
+     Таблиця 2.1 - Історія змін звіту
 
-
-                                    2 ЗАВДАННЯ
-
-     Підготувати доповідь на тему «Основні рекомендації написання коду
-для обраної мови програмування» (обрано Python).
-     Оформити презентацію українською мовою на 12 слайдів: заголовок, 6-
-8 рядків тексту або рисунок, великий номер слайда праворуч унизу.
-     Записати відео доповіді тривалістю 7-9 хвилин і опублікувати на
-YouTube з хронологічним описом.
-     Оформити звіт за ДСТУ 3008:2015: титул, мета, хід роботи, висновки,
-джерела, додаток А (відео), додаток Б (слайди), додаток В (код).
-     Експортувати звіт у PDF та TXT; PDF завантажити в Moodle, TXT - у
-GitHub.
-
-                      3 ОПИС ВИКОНАНОЇ РОБОТИ
-
-3.1 Значення стандартизації коду
-
-     Стандартизація коду є домовленістю команди про єдиний спосіб
-оформлення програмного тексту. Вона не обмежує логіку, але суттєво
-зменшує час на читання, рев'ю та супровід. У команді з кількох розробників
-однаковий стиль дозволяє швидше знаходити потрібні фрагменти та менше
-сперечатися про дрібниці під час перевірки змін.
-     Автоматичні      форматувальники         й   лінтери   роблять    дотримання
-стандарту передбачуваним: розробник не витрачає увагу на пробіли та
-
-
-                                        2
-відступи, а зосереджується на архітектурі й коректності. У Python базовим
-стандартом є PEP 8, а практичним інструментом - Black.
-
-3.2 Структура та форматування
-
-     Код слід організовувати за принципом однієї відповідальності: модуль
-відповідає за одну предметну область, функція виконує одну дію. Пакети
-групують споріднені модулі, а точка входу відокремлюється від бізнес-
-логіки.
-     Форматування включає відступи в 4 пробіли, довжину рядка до 88
-символів, порожні рядки між функціями та класами, єдиний стиль дужок і
-ком. Ці правила автоматизуються Black і Ruff.
-
-3.3 Іменування та коментарі
-
-     Імена мають відповідати на питання «що це?». Для змінних і функцій
-використовується snake_case, для класів - PascalCase, для констант -
-UPPER_CASE. Магічні числа замінюються іменованими константами,
-наприклад HIGH_LOAD_KWH = 50.0.
-     Коментарі пояснюють причини рішень, а не переказують код.
-Закоментований код видаляється, а історія змін зберігається в Git. Для
-публічних функцій обов'язковий docstring із параметрами, результатом і
-винятками.
-
-3.4 Документування та типізація
-
-     Docstring описує призначення функції, параметри, результат і можливі
-винятки. Type hints є виконуваною документацією та дозволяють mypy
-виявляти невідповідності ще до запуску. Для складних функцій доречно
-наводити приклад виклику.
+        №                    Дата                     Версія           Опис змін
+        1            30.10.2026                 0.1               Створено розділ
+                                                                  «Завдання»
+         2           30.10.2026                 1.0               Створено розділ
+                                                                  «Опис виконаної
+                                                                  роботи», додано
+                                                                  приклади коду
 
 
 
+                                    3 ЗАВДАННЯ
 
-                                     3
-3.5 TDD та автоматизація
+     Підготувати презентацію у форматі PDF на тему «Основні рекомендації
+написання коду для обраної мови програмування». Обрана мова - Python.
+     Оформити звіт за структурою: титульна сторінка, мета роботи, історія
+змін, завдання, опис виконаної роботи, висновки, джерела, додатки.
+     Включити слайди презентації у звіт як додаток. Слайди мають чіткі
+номери у правому нижньому куті.
+     Зберегти     звіт    у   PDF       з   іменем       pzpi-24-6-symchuk-ihor-Code
+Convention.pdf.
+     Завантажити приклади програмного коду у GitHub-репозиторій.
 
-      TDD будується на циклі Red-Green-Refactor: спочатку пишеться тест,
-який падає, потім мінімальна реалізація, потім рефакторинг без зміни
-поведінки. Тести документують очікувану поведінку та захищають від
-регресій.
-      Автоматизація включає pre-commit, CI, статичний аналіз і перевірку
-покриття. SonarQube та Codacy відстежують запахи коду, дублювання та
-складність.
+                         4 ОПИС ВИКОНАНОЇ РОБОТИ
 
-      Таблиця 3.1 - Мінімальний набір інструментів якості коду
+4.1 Обрана мова та її особливості
 
-          Інструмент                Призначення                    Команда
-             Black          Форматування               black .
-              Ruff          Лінтинг і виправлення      ruff check --fix .
-              isort         Порядок імпортів           isort .
-             mypy           Перевірка типів            mypy app
-             pytest         Тестування                 pytest -q
+     Для аналізу обрано Python 3.12. Мова має динамічну типізацію, а
+відступи є частиною синтаксису, тому неохайне форматування змінює не
+лише вигляд, а й поведінку програми. Базовим стандартом стилю є PEP 8,
+анотації типів описано в PEP 484.
+                                            2
+      Python широко застосовується у серверних застосунках і обробці даних.
+У проєкті EcoPulse мова використовується для обробки показників
+енергоспоживання, тому читабельність і передбачуваність коду мають
+практичне значення.
+
+4.2 Структура проєкту та відповідальність модулів
+
+      Рекомендація. Один модуль відповідає за одну предметну область.
+Зберігання даних, бізнес-логіка та точка входу розділені.
+      Обґрунтування. Якщо читання файлу, обчислення та виведення зібрані
+в одній функції, зміна формату звіту зачіпає логіку обчислень. Тестування
+вимагає запускати весь сценарій. Наслідком є дублювання коду і повільний
+супровід.
+      Нижче наведено монолітний варіант і варіант після розділення.
+
+Файл: До: усе в одній функції
+  1   import json
+  2
+  3
+  4   def main():
+  5       with open("readings.json", encoding="utf-8") as f:
+  6           rows = json.load(f)
+  7       total = 0
+  8       for row in rows:
+  9           total += row["kwh"]
+ 10       average = total / len(rows)
+ 11       print("Total:", total)
+ 12       print("Average:", round(average, 2))
+ 13       with open("report.txt", "w", encoding="utf-8") as f:
+ 14           f.write(f"Total: {total}\nAverage: {average:.2f}\n")
+ 15
+ 16
+ 17   if __name__ == "__main__":
+ 18       main()
 
 
 
-3.6 Приклад поганого та доброго коду
 
-      Поганий приклад використовує короткі імена, магічне число, вкладені
-умови та відсутність документації. Добрий приклад розділяє обчислення та
-формування опису на дві функції з type hints і docstring.
-
-      Таблиця 3.2 - Порівняння стилів
-
-         Критерій                       Погано                       Добре
-           Імена            f, a, b, y                 calculate_total, describe_total
-       Магічні числа        10                         threshold = 10.0
-      Відповідальність      усе в одній функції        дві вузькі функції
-       Документація         відсутня                   docstring і type hints
-        Тестованість        низька                     висока
+Файл: Після: модуль зберігання
+  1   import json
+  2
+  3
+  4   def load_readings(path: str) -> list[dict]:
+  5       with open(path, encoding="utf-8") as f:
+  6           return json.load(f)
 
 
 
-                                 4 ВИСНОВКИ
 
-             Розглянуто основні рекомендації оформлення коду для Python:
-      структура, форматування, іменування, коментарі, документація та
-      типізація.
+                                             3
+Файл: Після: бізнес-логіка
+  1   def total_kwh(rows: list[dict]) -> float:
+  2       return sum(row["kwh"] for row in rows)
+  3
+  4
+  5   def average_kwh(rows: list[dict]) -> float:
+  6       return total_kwh(rows) / len(rows)
 
 
-                                          4
-             Показано, що стандартизація зменшує час рев'ю та кількість
-      дрібних помилок.
-             Обґрунтовано використання Black, Ruff, isort, mypy та pytest для
-      автоматизації.
-             Продемонстровано різницю між поганим і добрим прикладом
-      коду.
-             Отримано навички підготовки доповіді, презентації та звіту за
-      ДСТУ 3008:2015.
 
-                         5 ВИКОРИСТАНІ ДЖЕРЕЛА
 
-      1. PEP 8 - Style Guide for Python Code. - Режим доступу:
+Файл: Після: точка входу
+  1   from service import average_kwh, total_kwh
+  2   from storage import load_readings
+  3
+  4
+  5   def main() -> None:
+  6       rows = load_readings("readings.json")
+  7       print("Total:", total_kwh(rows))
+  8       print("Average:", round(average_kwh(rows), 2))
+  9
+ 10
+ 11   if __name__ == "__main__":
+ 12       main()
+
+
+
+
+4.3 Форматування коду
+
+      Рекомендація. Відступ 4 пробіли, довжина рядка до 88 символів,
+пробіли навколо операторів, порожній рядок між функціями.
+      Обґрунтування. Відступи в Python визначають блоки, тому неохайний
+код приховує логічні помилки. Довгі рядки ускладнюють читання і рев'ю.
+Наслідок недотримання - шум у diff і конфлікти під час злиття гілок.
+
+Файл: До: стиснутий запис
+  1   def tariff(kwh,price=4.32):
+  2    if kwh>100: return kwh*price*0.9
+  3    else: return kwh*price
+  4   print(tariff(120))
+
+
+
+
+                                             4
+Файл: Після: PEP 8 і константи
+  1   DEFAULT_PRICE = 4.32
+  2   DISCOUNT_THRESHOLD = 100
+  3   DISCOUNT_RATE = 0.9
+  4
+  5
+  6   def tariff(kwh: float, price: float = DEFAULT_PRICE) -> float:
+  7       if kwh > DISCOUNT_THRESHOLD:
+  8           return kwh * price * DISCOUNT_RATE
+  9       return kwh * price
+ 10
+ 11
+ 12   if __name__ == "__main__":
+ 13       print(tariff(120))
+
+
+
+
+4.4 Іменування
+
+      Рекомендація. Змінні та функції записуються у snake_case, класи - у
+PascalCase, константи - у UPPER_CASE. Ім'я описує зміст, а не тип.
+      Обґрунтування. Короткі імена f, a, b змушують читати тіло функції,
+щоб зрозуміти призначення. Магічні числа приховують бізнес-правило.
+Перейменування дешеве, а пошук дефекту через незрозуміле ім'я - дорогий.
+
+Файл: До: короткі імена і магічне число
+  1   def f(a, b):
+  2       return a * b * 0.9 if a * b > 1000 else a * b
+
+
+
+
+Файл: Після: іменовані константи
+  1   DISCOUNT_THRESHOLD = 1000.0
+  2   DISCOUNT_RATE = 0.9
+  3
+  4
+  5   def calculate_cost(price: float, quantity: int) -> float:
+  6       cost = price * quantity
+  7       if cost > DISCOUNT_THRESHOLD:
+  8           return cost * DISCOUNT_RATE
+  9       return cost
+
+
+
+
+4.5 Коментарі та docstring
+
+      Рекомендація. Коментар пояснює причину рішення. Docstring описує
+призначення, параметри, результат і винятки.
+      Обґрунтування. Коментар, що переказує код, швидко стає застарілим і
+вводить в оману. Docstring є контрактом функції для інших модулів. Без
+
+                                             5
+нього виклики будуються на здогадках, а помилки з'являються на межі
+модулів.
+
+Файл: До: коментарі переказують код
+  1   # збільшуємо на 1
+  2   i = 0
+  3   i = i + 1 # додаємо 1
+  4   # перевірка
+  5   if i > 0:
+  6       print(i)
+
+
+
+
+Файл: Після: docstring і пояснення причини
+  1   RETRY_LIMIT = 3
+  2
+  3
+  4   def next_attempt(current: int) -> int:
+  5       """Повертає номер наступної спроби в межах ліміту."""
+  6       if current >= RETRY_LIMIT:
+  7           raise ValueError("Ліміт спроб вичерпано")
+  8       return current + 1
+
+
+
+
+4.6 Типізація та документація
+
+      Рекомендація. Публічні функції мають анотації типів. Структури даних
+описуються через dataclass.
+      Обґрунтування. Анотації дозволяють mypy виявити невідповідність до
+запуску. Вони документують контракт і спрощують навігацію в IDE. Без
+типів помилки виявляються лише під час виконання.
+
+Файл: До: без анотацій
+  1   def save(rows, path):
+  2       with open(path, "w") as f:
+  3           for row in rows:
+  4               f.write(row["date"] + "," + str(row["kwh"]) + "\n")
+
+
+
+
+                                             6
+Файл: Після: dataclass і анотації
+  1   from dataclasses import dataclass
+  2   from pathlib import Path
+  3
+  4
+  5   @dataclass(frozen=True)
+  6   class Reading:
+  7       date: str
+  8       kwh: float
+  9
+ 10
+ 11   def save(rows: list[Reading], path: Path) -> None:
+ 12       with path.open("w", encoding="utf-8") as f:
+ 13           for row in rows:
+ 14               f.write(f"{row.date},{row.kwh}\n")
+
+
+
+
+4.7 Обробка помилок
+
+      Рекомендація. Перехоплювати конкретні винятки. Не використовувати
+bare except. Додавати контекст і підвищувати власний виняток.
+      Обґрунтування. Bare except перехоплює системні переривання і
+приховує дефекти. Наслідком є тиха втрата даних і ускладнена діагностика.
+Конкретний виняток зберігає причину і дозволяє відрізнити очікувану
+ситуацію від помилки.
+
+Файл: До: bare except
+  1   def load(path):
+  2       try:
+  3            return open(path).read()
+  4       except:
+  5            return ""
+
+
+
+
+Файл: Після: конкретні винятки
+  1   from pathlib import Path
+  2
+  3
+  4   def load(path: Path) -> str:
+  5       try:
+  6            return path.read_text(encoding="utf-8")
+  7       except FileNotFoundError:
+  8            return ""
+  9       except PermissionError as error:
+ 10            raise RuntimeError(f"Немає доступу до файлу {path}") from error
+
+
+
+
+                                             7
+4.8 Тестування та автоматизація
+
+      Рекомендація. Кожна функція перевіряється тестом pytest. Один тест
+перевіряє    одну     поведінку.     Перевірки         стилю   і   типів    запускаються
+автоматично.
+      Обґрунтування. Тести фіксують очікувану поведінку і захищають
+рефакторинг від регресій. Автоматичні перевірки роблять дотримання стилю
+обов'язковим, а не залежним від уважності розробника.
+
+      Таблиця 4.1 - Інструменти перевірки якості
+
+         Інструмент                    Призначення                         Команда
+            Black              Форматування                    black .
+             Ruff              Лінтинг і виправлення           ruff check --fix .
+             isort             Порядок імпортів                isort .
+            mypy               Перевірка типів                 mypy .
+            pytest             Тестування                      pytest -q
+
+
+
+Файл: Тести бізнес-логіки
+  1   from service import average_kwh, total_kwh
+  2
+  3
+  4   def test_total_kwh():
+  5       rows = [{"kwh": 10.0}, {"kwh": 20.0}]
+  6       assert total_kwh(rows) == 30.0
+  7
+  8
+  9   def test_average_kwh():
+ 10       rows = [{"kwh": 10.0}, {"kwh": 20.0}]
+ 11       assert average_kwh(rows) == 15.0
+
+
+
+
+4.9 Підсумок рекомендацій
+
+      Розглянуті рекомендації утворюють мінімальний набір, який покриває
+структуру, оформлення, документацію, обробку помилок і тестування. Кожна
+з них перевіряється автоматично або під час рев'ю.
+
+      Таблиця 4.2 - Рекомендації та їхній ефект
+
+        Рекомендація                  Що покращує                      Інструмент
+      Структура модулів        Розділення відповідальності     рев'ю
+        Форматування           Читабельність і diff            Black
+         Іменування            Розуміння призначення           рев'ю
+          Docstring            Контракт функції                pydoc
+          Типізація            Раннє виявлення помилок         mypy
+
+
+                                             8
+        Обробка помилок       Діагностика                    рев'ю
+          Тестування          Захист від регресій            pytest
+
+
+
+                                   5 ВИСНОВКИ
+
+             Розглянуто рекомендації оформлення коду для Python: структура,
+        форматування, іменування, коментарі, документація, обробка помилок і
+        тестування.
+             Для кожної рекомендації наведено приклад до і після та пояснено
+        наслідки недотримання.
+             Показано, що стандартизація зменшує час рев'ю і кількість
+        дрібних помилок.
+             Обґрунтовано застосування Black, Ruff, isort, mypy і pytest.
+             Отримано навички підготовки доповіді, презентації та звіту за
+        ДСТУ 3008:2015.
+
+                          6 ВИКОРИСТАНІ ДЖЕРЕЛА
+
+        1. PEP 8 - Style Guide for Python Code. - Режим доступу:
 https://peps.python.org/pep-0008/
-      2.      Google     Python     Style    Guide.    -     Режим      доступу:
+        2. PEP 484 - Type Hints. - Режим доступу: https://peps.python.org/pep-
+0484/
+        3.    Google      Python      Style         Guide.   -        Режим   доступу:
 https://google.github.io/styleguide/pyguide.html
-      3. Martin R. C. Clean Code: A Handbook of Agile Software Craftsmanship.
+        4. Martin R. C. Clean Code: A Handbook of Agile Software Craftsmanship.
 - Prentice Hall, 2008. - 464 p.
-      4. Документація Black. - Режим доступу: https://black.readthedocs.io/
-      5. Документація Ruff. - Режим доступу: https://docs.astral.sh/ruff/
-      6. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
+        5. Документація Black. - Режим доступу: https://black.readthedocs.io/
+        6. Документація Ruff. - Режим доступу: https://docs.astral.sh/ruff/
+        7. Документація mypy. - Режим доступу: https://mypy.readthedocs.io/
+        8. Документація pytest. - Режим доступу: https://docs.pytest.org/
+        9. ДСТУ 3008:2015. Звіти у сфері науки і техніки. Структура та правила
 оформлювання. - Київ: ДП УкрНДНЦ, 2016.
 
+                                            9
+10
+          ДОДАТОК А. ВІДЕОЗАПИС ДОПОВІДІ
 
-
-
-                                        5
-                  ДОДАТОК А. ВІДЕОЗАПИС ДОПОВІДІ
-
-     Відеозапис         доповіді:       https://www.youtube.com/watch?
-v=________________
+Відеозапис доповіді представлено на практичному занятті.
 
 
 
 
-                                    6
+                              11
 ДОДАТОК Б. СЛАЙДИ ПРЕЗЕНТАЦІЇ
 
 
 
 
-    Рисунок Б.1 - Слайд 1 презентації
+     Рисунок Б.1 - Титульний слайд
 
 
 
 
-    Рисунок Б.2 - Слайд 2 презентації
+      Рисунок Б.2 - Зміст доповіді
 
 
 
 
-                   7
-Рисунок Б.3 - Слайд 3 презентації
+                  12
+Рисунок Б.3 - Обрана мова програмування
 
 
 
 
-Рисунок Б.4 - Слайд 4 презентації
+    Рисунок Б.4 - Структура проєкту
 
 
 
 
-               8
-Рисунок Б.5 - Слайд 5 презентації
+                  13
+Рисунок Б.5 - Форматування коду
 
 
 
 
-Рисунок Б.6 - Слайд 6 презентації
+   Рисунок Б.6 - Іменування
 
 
 
 
-               9
-Рисунок Б.7 - Слайд 7 презентації
+              14
+ Рисунок Б.7 - Коментарі та docstring
 
 
 
 
-Рисунок Б.8 - Слайд 8 презентації
+Рисунок Б.8 - Типізація та документація
 
 
 
 
-               10
- Рисунок Б.9 - Слайд 9 презентації
+                  15
+Рисунок Б.9 - Обробка помилок
 
 
 
 
-Рисунок Б.10 - Слайд 10 презентації
+  Рисунок Б.10 - Тестування
 
 
 
 
-                11
-Рисунок Б.11 - Слайд 11 презентації
+             16
+Рисунок Б.11 - Автоматизація перевірок
 
 
 
 
-Рисунок Б.12 - Слайд 12 презентації
+   Рисунок Б.12 - Приклад до і після
 
 
 
 
-                12
- ДОДАТОК В. РЕЗУЛЬТАТИ ВИКОНАННЯ
+                  17
+Рисунок Б.13 - Висновки
 
 
 
 
-Рисунок В.1 - Виконання прикладу коду в терміналі Linux
+Рисунок Б.14 - Джерела
 
 
 
 
-                          13
-                         ДОДАТОК Г. ПРОГРАМНИЙ КОД
+          18
+                        ДОДАТОК В. ПРОГРАМНИЙ КОД
 
-Файл: bad_style.py
-  1   def f(a,b):
-  2    x=a+b
-  3    y=x*2
-  4    if y>10:
-  5     print("big")
-  6    else:
-  7     print("small")
-  8    return y
+В.1 Монолітний варіант
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/structure_before.py
 
+Файл: structure_before.py
+   1   import json
+   2
+   3
+   4   def main():
+   5       with open("readings.json", encoding="utf-8") as f:
+   6           rows = json.load(f)
+   7       total = 0
+   8       for row in rows:
+   9           total += row["kwh"]
+  10       average = total / len(rows)
+  11       print("Total:", total)
+  12       print("Average:", round(average, 2))
+  13       with open("report.txt", "w", encoding="utf-8") as f:
+  14           f.write(f"Total: {total}\nAverage: {average:.2f}\n")
+  15
+  16
+  17   if __name__ == "__main__":
+  18       main()
 
 
 
-Файл: good_style.py
-  1   """Модуль розрахунку підсумкової оцінки за варіантом."""
-  2
-  3   from __future__ import annotations
-  4
-  5
-  6   def calculate_total(first: float, second: float) -> float:
-  7       """Повертає подвоєну суму двох показників."""
-  8       return (first + second) * 2
-  9
- 10
- 11   def describe_total(total: float, threshold: float = 10.0) -> str:
- 12       """Повертає текстовий опис підсумкового показника."""
- 13       return "big" if total > threshold else "small"
- 14
- 15
- 16   def main() -> None:
- 17       total = calculate_total(4.0, 3.0)
- 18       print(describe_total(total))
- 19
- 20
- 21   if __name__ == "__main__":
- 22       main()
-
-
-
-
-                                              14
+
+В.2 Модуль зберігання
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/storage.py
+
+Файл: storage.py
+   1   import json
+   2
+   3
+   4   def load_readings(path: str) -> list[dict]:
+   5       with open(path, encoding="utf-8") as f:
+   6           return json.load(f)
+
+
+
+
+В.3 Бізнес-логіка
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/service.py
+
+
+
+
+                                             19
+Файл: service.py
+   1   def total_kwh(rows: list[dict]) -> float:
+   2       return sum(row["kwh"] for row in rows)
+   3
+   4
+   5   def average_kwh(rows: list[dict]) -> float:
+   6       return total_kwh(rows) / len(rows)
+
+
+
+
+В.4 Точка входу
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/main_after.py
+
+Файл: main_after.py
+   1   from service import average_kwh, total_kwh
+   2   from storage import load_readings
+   3
+   4
+   5   def main() -> None:
+   6       rows = load_readings("readings.json")
+   7       print("Total:", total_kwh(rows))
+   8       print("Average:", round(average_kwh(rows), 2))
+   9
+  10
+  11   if __name__ == "__main__":
+  12       main()
+
+
+
+
+В.5 Форматування до
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/formatting_before.py
+
+Файл: formatting_before.py
+   1   def tariff(kwh,price=4.32):
+   2    if kwh>100: return kwh*price*0.9
+   3    else: return kwh*price
+   4   print(tariff(120))
+
+
+
+
+В.6 Форматування після
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/formatting_after.py
+
+
+
+
+                                             20
+Файл: formatting_after.py
+   1   DEFAULT_PRICE = 4.32
+   2   DISCOUNT_THRESHOLD = 100
+   3   DISCOUNT_RATE = 0.9
+   4
+   5
+   6   def tariff(kwh: float, price: float = DEFAULT_PRICE) -> float:
+   7       if kwh > DISCOUNT_THRESHOLD:
+   8           return kwh * price * DISCOUNT_RATE
+   9       return kwh * price
+  10
+  11
+  12   if __name__ == "__main__":
+  13       print(tariff(120))
+
+
+
+
+В.7 Іменування до
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/naming_before.py
+
+Файл: naming_before.py
+   1   def f(a, b):
+   2       return a * b * 0.9 if a * b > 1000 else a * b
+
+
+
+
+В.8 Іменування після
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/naming_after.py
+
+Файл: naming_after.py
+   1   DISCOUNT_THRESHOLD = 1000.0
+   2   DISCOUNT_RATE = 0.9
+   3
+   4
+   5   def calculate_cost(price: float, quantity: int) -> float:
+   6       cost = price * quantity
+   7       if cost > DISCOUNT_THRESHOLD:
+   8           return cost * DISCOUNT_RATE
+   9       return cost
+
+
+
+
+В.9 Коментарі до
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/comments_before.py
+
+
+                                             21
+Файл: comments_before.py
+   1   # збільшуємо на 1
+   2   i = 0
+   3   i = i + 1 # додаємо 1
+   4   # перевірка
+   5   if i > 0:
+   6       print(i)
+
+
+
+
+В.10 Коментарі після
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/comments_after.py
+
+Файл: comments_after.py
+   1   RETRY_LIMIT = 3
+   2
+   3
+   4   def next_attempt(current: int) -> int:
+   5       """Повертає номер наступної спроби в межах ліміту."""
+   6       if current >= RETRY_LIMIT:
+   7           raise ValueError("Ліміт спроб вичерпано")
+   8       return current + 1
+
+
+
+
+В.11 Типізація до
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/typing_before.py
+
+Файл: typing_before.py
+   1   def save(rows, path):
+   2       with open(path, "w") as f:
+   3           for row in rows:
+   4               f.write(row["date"] + "," + str(row["kwh"]) + "\n")
+
+
+
+
+В.12 Типізація після
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/typing_after.py
+
+
+
+
+                                             22
+Файл: typing_after.py
+   1   from dataclasses import dataclass
+   2   from pathlib import Path
+   3
+   4
+   5   @dataclass(frozen=True)
+   6   class Reading:
+   7       date: str
+   8       kwh: float
+   9
+  10
+  11   def save(rows: list[Reading], path: Path) -> None:
+  12       with path.open("w", encoding="utf-8") as f:
+  13           for row in rows:
+  14               f.write(f"{row.date},{row.kwh}\n")
+
+
+
+
+В.13 Обробка помилок до
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/errors_before.py
+
+Файл: errors_before.py
+   1   def load(path):
+   2       try:
+   3            return open(path).read()
+   4       except:
+   5            return ""
+
+
+
+
+В.14 Обробка помилок після
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/errors_after.py
+
+Файл: errors_after.py
+   1   from pathlib import Path
+   2
+   3
+   4   def load(path: Path) -> str:
+   5       try:
+   6            return path.read_text(encoding="utf-8")
+   7       except FileNotFoundError:
+   8            return ""
+   9       except PermissionError as error:
+  10            raise RuntimeError(f"Немає доступу до файлу {path}") from error
+
+
+
+
+В.15 Тести
+
+
+
+                                             23
+GitHub-репозиторій:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor/blob/main/Pract1/ark-pzpi-24-6-
+symchuk-ihor-pract1/test_service.py
+
+Файл: test_service.py
+   1   from service import average_kwh, total_kwh
+   2
+   3
+   4   def test_total_kwh():
+   5       rows = [{"kwh": 10.0}, {"kwh": 20.0}]
+   6       assert total_kwh(rows) == 30.0
+   7
+   8
+   9   def test_average_kwh():
+  10       rows = [{"kwh": 10.0}, {"kwh": 20.0}]
+  11       assert average_kwh(rows) == 15.0
+
+
+
+
+                                             24
 
