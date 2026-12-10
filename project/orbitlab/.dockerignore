@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.sqlite3
+telemetry_buffer.json
+.git/
+.gitignore
+firmware/sketch.ino.bin
+README.md

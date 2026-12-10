@@ -1,0 +1,11 @@
+$ ~/Library/Android/sdk/emulator/emulator -avd orbitlab_test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Increasing RAM size to 2560MB
+FATAL        | Not enough space to create userdata partition. Available: 3421.37 MB at /Users/a11/.android/avd/../avd/orbitlab_test.avd, need 7372.80 MB.
+
+$ adb devices
+List of devices attached
+
+
+$ df -h /Users/a11
+/dev/disk3s1   228Gi   187Gi   3.3Gi    99%    2.7M   35M    7%   /System/Volumes/Data

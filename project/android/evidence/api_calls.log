@@ -1,0 +1,17 @@
+POST   /api/auth/token                                      HTTP 200 (токен отримано, довжина 160)
+GET    /api/mockups                                         HTTP 200 (очікували 200)
+  макетів: 1, перший id=1
+GET    /api/mockups/1/channels                              HTTP 200 (очікували 200)
+  каналів: 3
+GET    /api/mockups/1/qr.png                                HTTP 200 (очікували 200)
+  QR PNG: 818 байт
+GET    /api/experiments?mockup_id=1                         HTTP 200 (очікували 200)
+  серій: 2, перша id=2
+GET    /api/analytics/balance?experiment_id=2&period=5min   HTTP 200 (очікували 200)
+  точок балансу: 25
+GET    /api/analytics/summary?experiment_id=2               HTTP 200 (очікували 200)
+GET    /api/alerts                                          HTTP 200 (очікували 200)
+  оповіщень: 1
+POST   /api/experiments/2/measurements/batch                HTTP 201 (очікували 201)
+  збережено вимірів: 2
+Готово: усі звернення відповіли очікуваними кодами.

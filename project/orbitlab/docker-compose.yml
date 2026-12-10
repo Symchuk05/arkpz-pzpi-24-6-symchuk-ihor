@@ -1,0 +1,74 @@
+# Стек OrbitLab: PostgreSQL, FastAPI-сервіс і клієнт телеметрії макета.
+#
+#   docker compose up -d --build        підняти стек
+#   docker compose logs -f api          логи API і сідера
+#   docker compose logs -f iot          пакети телеметрії (POST .../batch -> 201)
+#   docker compose down -v              зупинити й очистити том бази
+name: orbitlab
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: orbitlab
+      POSTGRES_USER: orbitlab
+      POSTGRES_PASSWORD: orbitlab
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbitlab -d orbitlab"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg2://orbitlab:orbitlab@db:5432/orbitlab
+      SECRET_KEY: orbitlab-compose-demo-secret
+      ACCESS_TOKEN_EXPIRE_MINUTES: "720"
+      OFFLINE_MINUTES: "5"
+      # LLM: ключі лише з env хоста, у файлі їх немає. Порожні - працює fallback.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  iot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "iot/client.py"]
+    environment:
+      ORBITLAB_API_URL: http://api:8000
+      ORBITLAB_EMAIL: admin@orbitlab.ua
+      ORBITLAB_PASSWORD: Admin12345!
+      ORBITLAB_EXPERIMENT_ID: "0"
+      ORBITLAB_INTERVAL: "4"
+      ORBITLAB_WAIT: "120"
+      ORBITLAB_BUFFER: /data/telemetry_buffer.json
+    volumes:
+      - iotdata:/data
+    # У контейнера iot немає HTTP-сервера, тому healthcheck образу api тут не діє.
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  iotdata:

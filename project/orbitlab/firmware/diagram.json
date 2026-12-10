@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "author": "Symchuk Ihor, PZPI-24-6",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -80,
+      "left": 320,
+      "attrs": { "color": "orange", "label": "LED-навантаження" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 40,
+      "left": 320,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-ina219",
+      "id": "ina1",
+      "top": 120,
+      "left": 180,
+      "attrs": { "label": "INA219" }
+    },
+    {
+      "type": "wokwi-ntc-temperature-sensor",
+      "id": "ntc1",
+      "top": 250,
+      "left": 340,
+      "attrs": { "label": "NTC 10k" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 250,
+      "left": 40,
+      "attrs": { "label": "Пауза", "color": "blue" }
+    }
+  ],
+  "connections": [
+    ["esp:25", "r1:1", "orange", []],
+    ["r1:2", "led1:A", "orange", []],
+    ["led1:C", "esp:GND.1", "black", []],
+    ["esp:21", "ina1:SDA", "blue", []],
+    ["esp:22", "ina1:SCL", "green", []],
+    ["esp:3V3", "ina1:VCC", "red", []],
+    ["esp:GND.1", "ina1:GND", "black", []],
+    ["esp:3V3", "ina1:VIN+", "red", []],
+    ["ina1:VIN-", "r1:1", "orange", []],
+    ["esp:3V3", "ntc1:VCC", "red", []],
+    ["esp:GND.1", "ntc1:GND", "black", []],
+    ["ntc1:OUT", "esp:34", "purple", []],
+    ["esp:27", "btn1:1.l", "yellow", []],
+    ["btn1:2.l", "esp:GND.2", "black", []]
+  ]
+}

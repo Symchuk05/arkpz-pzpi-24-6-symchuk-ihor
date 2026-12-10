@@ -1,0 +1,14 @@
+# Локальний запуск у Wokwi for VS Code.
+# Прошивка збирається через PlatformIO або Arduino-розширення; шляхи нижче
+# відповідають arduino-cli (FQBN esp32:esp32:esp32):
+#   arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build firmware
+#
+# У Wokwi for VS Code: F1 -> Wokwi: Start Simulator.
+[wokwi]
+version = 1
+firmware = "build/sketch.ino.bin"
+elf = "build/sketch.ino.elf"
+
+# Схема береться з diagram.json поруч зі скетчем.
+[network]
+# Wokwi Gateway або публічний тунель до API, щоб ESP32 бачив http://host.wokwi.internal:8000

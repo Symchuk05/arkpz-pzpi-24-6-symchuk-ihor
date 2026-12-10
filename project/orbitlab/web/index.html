@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitLab - аналіз енергобалансу макета</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-28 12 12)"/>
+      </svg>
+    </span>
+    <div>
+      <strong>OrbitLab</strong>
+      <span class="muted">енергобаланс навчального космічного макета</span>
+    </div>
+  </div>
+  <div class="session">
+    <span id="who" class="muted">Не авторизовано</span>
+    <button id="logout" class="ghost" hidden>Вийти</button>
+  </div>
+</header>
+
+<main>
+  <section id="login-view" class="card narrow">
+    <h1>Вхід до системи</h1>
+    <form id="login-form">
+      <label>Електронна пошта
+        <input type="email" id="email" value="admin@orbitlab.ua" required autocomplete="username">
+      </label>
+      <label>Пароль
+        <input type="password" id="password" value="Admin12345!" required autocomplete="current-password">
+      </label>
+      <button type="submit" class="primary">Увійти</button>
+      <p class="muted small">Демонстраційний адміністратор: admin@orbitlab.ua / Admin12345!</p>
+    </form>
+  </section>
+
+  <section id="app-view" hidden>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="scenarios">Сценарії</button>
+      <button class="tab" data-tab="balance">Енергобаланс</button>
+      <button class="tab" data-tab="compare">Порівняння</button>
+      <button class="tab" data-tab="alerts">Оповіщення</button>
+    </nav>
+
+    <div class="tab-panel" id="panel-scenarios">
+      <div class="grid two">
+        <div class="card">
+          <h2>Макети</h2>
+          <ul id="mockups" class="list"></ul>
+          <form id="mockup-form" class="inline-form">
+            <input id="mockup-name" placeholder="Назва макета" required>
+            <input id="mockup-serial" placeholder="Серійний номер" required>
+            <button class="primary" type="submit">Додати макет</button>
+          </form>
+          <h3>Канали макета</h3>
+          <ul id="channels" class="list muted"></ul>
+        </div>
+        <div class="card">
+          <h2>Профілі джерела</h2>
+          <ul id="profiles" class="list"></ul>
+          <form id="profile-form" class="inline-form">
+            <input id="profile-name" placeholder="Назва профілю" required>
+            <select id="profile-kind">
+              <option value="solar">Сонячне джерело</option>
+              <option value="battery">Батарея</option>
+              <option value="hybrid">Гібрид</option>
+              <option value="grid">Стала мережа</option>
+            </select>
+            <input id="profile-peak" type="number" step="0.1" value="5.0" min="0.1" max="1000">
+            <button class="primary" type="submit">Згенерувати профіль</button>
+          </form>
+          <div id="profile-editor" class="editor" hidden>
+            <h3>Редактор сценарію</h3>
+            <p class="muted small">Точки профілю: хвилина -> потужність, Вт. Редагуйте та зберігайте.</p>
+            <table class="points"><thead><tr><th>Хв</th><th>Вт</th></tr></thead><tbody id="points-body"></tbody></table>
+            <button id="save-points" class="primary" type="button">Зберегти як новий профіль</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Серії експериментів</h2>
+        <ul id="experiments" class="list"></ul>
+        <form id="experiment-form" class="inline-form">
+          <select id="exp-mockup"></select>
+          <select id="exp-profile"></select>
+          <input id="exp-title" placeholder="Назва сценарію тесту" required>
+          <button class="primary" type="submit">Створити серію</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-balance" hidden>
+      <div class="card">
+        <div class="row">
+          <h2>Енергобаланс</h2>
+          <select id="balance-experiment"></select>
+          <select id="balance-period">
+            <option value="minute">По хвилинах</option>
+            <option value="5min" selected>По 5 хвилин</option>
+            <option value="hour">По годинах</option>
+          </select>
+        </div>
+        <div id="chart" class="chart"></div>
+        <div id="balance-summary" class="summary"></div>
+        <div class="row">
+          <button id="explain" class="primary" type="button">Пояснити дефіцит</button>
+        </div>
+        <div id="explain-out" class="card inset" hidden></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-compare" hidden>
+      <div class="card">
+        <h2>Порівняння навантажень</h2>
+        <p class="muted small">Виберіть дві серії - побачите споживання та дефіцит поруч.</p>
+        <div class="row">
+          <select id="cmp-a"></select>
+          <select id="cmp-b"></select>
+          <button id="compare-btn" class="primary" type="button">Порівняти</button>
+        </div>
+        <div id="compare-out"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-alerts" hidden>
+      <div class="card">
+        <div class="row">
+          <h2>Оповіщення</h2>
+          <button id="run-rules" class="primary" type="button">Перевірити правила</button>
+        </div>
+        <ul id="alerts" class="list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" hidden></div>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

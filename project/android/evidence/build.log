@@ -1,0 +1,7 @@
+$ cd /Users/a11/university_work/deliverables/AtARK/project/android
+$ JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew :app:assembleDebug
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:packageDebug
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 13s
+35 actionable tasks: 4 executed, 31 up-to-date

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OrbitLab</string>
+    <string name="camera_permission_required">Потрібен доступ до камери, щоб сканувати QR-код макета або зробити фото стану.</string>
+    <string name="ble_permission_required">Потрібен дозвіл на Bluetooth, щоб знайти макет ESP32.</string>
+</resources>

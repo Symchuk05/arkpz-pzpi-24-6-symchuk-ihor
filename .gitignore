@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+telemetry_buffer.json
+project/android/build/
+project/android/.gradle/
+project/android/local.properties
+project/android/app/build/
+.DS_Store
