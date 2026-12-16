@@ -236,10 +236,3 @@ python firmware/emulator.py --experiment 1 --samples 8 --interval 2
 | `OFFLINE_MINUTES` | поріг правила `channel_offline` |
 | `LLM_*`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_*` | LLM-провайдер |
 | `ORBITLAB_API_URL`, `ORBITLAB_EMAIL`, `ORBITLAB_PASSWORD`, `ORBITLAB_EXPERIMENT_ID` | клієнт телеметрії |
-
-## Правила проєкту
-
-- у текстах лише дефіс `-`, без довгого тире;
-- без курсиву в інтерфейсі, системні шрифти;
-- без емодзі в UI;
-- усі числа в звітах і демо - з реальних прогонів.
