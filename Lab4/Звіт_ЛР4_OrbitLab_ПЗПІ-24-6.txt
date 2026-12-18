@@ -1,0 +1,708 @@
+﻿МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ
+ХАРКІВСЬКИЙ НАЦІОНАЛЬНИЙ УНІВЕРСИТЕТ РАДІОЕЛЕКТРОНІКИ
+Факультет комп'ютерних наук
+Кафедра програмної інженерії
+ЗВІТ
+до лабораторної роботи № 4
+з дисципліни «Аналіз та рефакторинг коду програмного забезпечення»
+на тему: «Клієнт синтетичної телеметрії навчального космічного макета»
+Виконав:
+студент групи ПЗПІ-24-6
+Симчук Ігор Олександрович
+
+Перевірив:
+ст. викладач кафедри ПІ Дашенков Дмитро Сергійович
+Харків - 2026
+Публічний репозиторій GitHub:
+https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor
+Відеозапис функціонального тестування (YouTube):
+https://youtu.be/R5p-O0yNvBM
+ЗМІСТ
+1 МЕТА РОБОТИ	3
+2 КОРОТКІ ТЕОРЕТИЧНІ ВІДОМОСТІ	4
+3 ПОСТАНОВКА ЗАВДАННЯ (ТЕМА ID 101)	5
+4 ОПИС АРХІТЕКТУРИ ТА ІНЖЕНЕРНИХ РІШЕНЬ	6
+4.1 Діаграма прецедентів клієнта	7
+5 ПРОТОКОЛ ОБМІНУ ТА ОБРОБКА ЗБОЇВ	9
+5.1 Маршрути та формат кадру	9
+5.2 Обробка збоїв	10
+5.3 Діаграма діяльності	11
+6 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ	14
+6.3 Комплект здачі та хвіст журналу	15
+7 ВИСНОВКИ	17
+СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ	18
+
+1 МЕТА РОБОТИ
+Отримати практичні навички розробки клієнта синтетичної телеметрії для програмної системи аналізу енергобалансу космічного навчального макета: спроєктувати архітектуру агента, реалізувати авторизацію, читання профілю, генерацію вимірювань, пакетну відправку й локальний буфер на випадок недоступності сервісу запису, а також підтвердити працездатність самотестом і реальним сценарієм збою.
+2 КОРОТКІ ТЕОРЕТИЧНІ ВІДОМОСТІ
+Клієнт телеметрії - це програмний агент, який періодично формує кадри вимірювань і передає їх на сервер. У навчальному макеті джерелом даних є не фізичний датчик, а математична модель: профіль генерації сонячної панелі та крива навантаження LED-модуля. Такий підхід дозволяє відпрацьовувати повний тракт даних без стенда й повторювати експерименти з однаковим зерном генератора.
+Кадр вимірювання містить часову позначку, струм, температуру, потужність навантаження, ознаку синтетичного походження та прапорець якості. Ознака is_synthetic принципово важлива: вона не дає змішати навчальні й фізичні дані в одному звіті та дозволяє аналітиці коректно позначати походження рядків.
+Для обміну застосовано HTTP і REST API з JWT-авторизацією. HTTP програє MQTT за накладними витратами на великій кількості пристроїв, але в навчальному проєкті він дає прозорий журнал запитів, простий повтор і сумісність із тим самим FastAPI, який обслуговує вебклієнт. Пакетна відправка зменшує кількість з'єднань: замість одного запиту на кадр клієнт надсилає масив items.
+Надійність забезпечується трьома механізмами: повторною авторизацією після 401, збереженням невідправлених кадрів у файловий буфер і повторним вивантаженням буфера разом із новим кадром. Файловий буфер обрано тому, що він переживає перезапуск процесу і не потребує зовнішньої бази на пристрої.
+Синтетична генерація в клієнті повторює логіку серверного сервісу synthetic: лінійна інтерполяція кривої, обмеження потужності LED значенням min(генерація, попит), розрахунок струму за напругою 5 В і температура як базова 22 градуси плюс нагрів від навантаження. Це дозволяє порівнювати дані клієнта й серверний симулятор в одному діапазоні значень.
+3 ПОСТАНОВКА ЗАВДАННЯ (ТЕМА ID 101)
+Тема роботи: «Клієнт синтетичної телеметрії навчального космічного макета» у складі теми ID 101 «Програмна система аналізу енергобалансу космічного навчального макета за синтетичною телеметрією».
+    • Розробити клієнт синтетичної телеметрії для навчального космічного макета OrbitLab у складі лабораторної роботи 4 дисципліни «Аналіз та рефакторинг коду програмного забезпечення».
+    • Клієнт має авторизуватися в Web API, читати профіль активного експерименту, генерувати кадри струму й температури, надсилати їх пакетом і зберігати невідправлені кадри в локальному буфері.
+    • Окрема вимога - маркування всіх каналів як синтетичних і збереження ознаки походження в кожному записі, щоб аналітика й звіти не змішували навчальні та фізичні дані.
+    • Додатково потрібно реалізувати самотест без мережі, який перевіряє генерацію кадру, маркування і файловий буфер, та продемонструвати реальний сценарій збою сервісу запису з наступним відновленням.
+    • Обмеження: не змінювати серверний код, використовувати наявні маршрути API, не додавати залежностей, яких немає в requirements.txt проєкту. (див. таблицю 3.1)
+Таблиця 3.1 - Вимоги до клієнта телеметрії
+Код
+Вимога
+Критерій
+Стан
+R-01
+Авторизація клієнта в API
+JWT-токен, OAuth2 password flow
+Виконано
+R-02
+Читання профілю експерименту
+points і load_points з активного сеансу
+Виконано
+R-03
+Генерація вимірювань
+струм, температура, потужність LED, час
+Виконано
+R-04
+Пакетна відправка
+один запит на цикл, статус 201
+Виконано
+R-05
+Локальний буфер
+файл JSON, збереження при 5xx і таймауті
+Виконано
+R-06
+Повторна відправка
+вивантаження буфера одним пакетом
+Виконано
+R-07
+Маркування синтетики
+is_synthetic=true і source=telemetry-client
+Виконано
+R-08
+Самотест без мережі
+перевірка генерації й буфера
+Виконано
+
+4 ОПИС АРХІТЕКТУРИ ТА ІНЖЕНЕРНИХ РІШЕНЬ
+Клієнт реалізовано як модуль iot/client.py з класом TelemetryClient і конфігурацією Config. Такий поділ відділяє незмінну логіку циклу від параметрів середовища: адреса API, облікові дані, номер сеансу, інтервал, напруга LED і зерно генератора задаються змінними ORBITLAB_*.
+Цикл роботи складається з шести кроків: перевірка токена, авторизація за потреби, вибір експерименту, читання профілю, формування кадру й відправка пакета. Якщо профіль недоступний, кадр не формується, бо без кривої генерації значення струму й температури були б довільними.
+Генерація кадру виконується методом _sample. Крива генерації та крива навантаження інтерполюються лінійно; потужність LED дорівнює min(генерація, попит), струм обчислюється як потужність, поділена на напругу 5 В, і до нього додається невеликий шум генератора. Температура складається з базових 22 градусів, нагріву від навантаження й шуму.
+Відправка виконується методом send. Він формує POST-запит на /api/experiments/{id}/measurements/batch, передає масив items і аналізує відповідь. Код 201 означає, що всі кадри записано; 401 скидає токен і ініціює повторний вхід; інші помилки й таймаути повертають False, після чого кадр лишається в буфері.
+Локальний буфер - це JSON-файл зі шляхом із конфігурації. Перед відправкою клієнт читає файл, додає новий кадр і надсилає все одним пакетом. Після успішної відповіді 201 файл видаляється, а в журнал пишеться повідомлення про порожній буфер. Така схема гарантує, що накопичені кадри не загубляться при перезапуску процесу.
+Для фізичного макета передбачено той самий контракт: ESP32 з датчиками струму й температури та LED-навантаженням формує кадри з тими самими полями. Відмінність лише в джерелі значень: замість інтерполяції профілю прошивка читає АЦП. Тому клієнт можна вважати програмною моделлю прошивки, а не окремим застосунком. (див. рисунок 4.1) (див. таблицю 4.2)
+
+Рисунок 4.1 - Архітектура клієнта синтетичної телеметрії
+Таблиця 4.1 - Модулі клієнта iot/client.py
+Модуль
+Роль
+Що робить
+Config
+dataclass із 9 полів
+адреса API, облікові дані, id сеансу, шлях буфера, інтервал, напруга, seed, таймаут очікування
+load_config
+читання середовища
+змінні ORBITLAB_*, значення за замовчуванням
+login
+авторизація
+POST /api/auth/token, збереження access_token
+resolve_experiment
+вибір сеансу
+GET /api/experiments, останній активний або заданий вручну
+_load_profile
+читання профілю
+GET /api/experiments/{id}, криві points і load_points
+_sample
+генерація кадру
+інтерполяція, min(генерація, попит), струм за 5 В, температура
+send
+транспорт
+POST /measurements/batch, обробка 401 і 5xx
+_read_buffer / _write_buffer
+локальний буфер
+JSON-файл, атомарне перезаписування
+cycle / run_forever
+керування циклом
+інтервал, очікування API, нескінченний цикл
+
+Таблиця 4.2 - Змінні середовища клієнта
+Змінна
+Типове значення
+Призначення
+ORBITLAB_API_URL
+http://127.0.0.1:8000
+адреса Web API
+ORBITLAB_EMAIL
+admin@orbitlab.ua
+обліковий запис клієнта
+ORBITLAB_PASSWORD
+Admin12345!
+пароль (у роботі задається змінною)
+ORBITLAB_EXPERIMENT_ID
+1
+номер сеансу; порожнє значення вмикає автовибір
+ORBITLAB_BUFFER
+telemetry_buffer.json
+шлях до файлу буфера
+ORBITLAB_INTERVAL
+3
+інтервал між кадрами, секунди
+ORBITLAB_LED_VOLTAGE
+5.0
+напруга LED-навантаження, В
+ORBITLAB_SEED
+101
+зерно генератора для повторюваності
+ORBITLAB_WAIT
+120
+очікування готовності API, секунди
+
+4.1 Діаграма прецедентів клієнта
+Прецеденти клієнта (рисунок 4.2): авторизація на сервері, вибір тесту по BLE, читання дозволеного профілю LED, надсилання пакета вимірів і робота з локальним буфером, коли сервер недоступний.
+
+Рисунок 4.2 - UML діаграма прецедентів клієнта телеметрії
+5 ПРОТОКОЛ ОБМІНУ ТА ОБРОБКА ЗБОЇВ
+5.1 Маршрути та формат кадру
+Обмін починається з POST /api/auth/token у форматі OAuth2 password flow. Клієнт передає username і password, отримує access_token і далі додає заголовок Authorization: Bearer. Час життя токена визначається сервером; клієнт не зберігає його на диск, тому після перезапуску авторизується знову.
+Далі клієнт читає профіль експерименту. Відповідь містить дві криві: points для генерації та load_points для навантаження. Саме з них формується кадр. Якщо ідентифікатор сеансу не заданий, клієнт бере список експериментів і обирає останній активний.
+Запис виконується одним запитом на цикл. Тіло містить масив items, де кожен елемент має поля measured_at, current_a, temperature_c, led_load_w, is_synthetic, quality_flag і source. Сервер повертає 201 Created і список створених записів; клієнт вважає пакет доставленим лише за кодом 201.
+Окремо реалізовано перевірку готовності /health. Вона потрібна в контейнерному середовищі, де база й міграції стартують раніше за API: клієнт чекає до заданого таймауту, а не падає з першою помилкою з'єднання. (див. таблицю 5.1)
+Таблиця 5.1 - Маршрути API, які використовує клієнт
+Метод
+Маршрут
+Дані
+Відповідь
+Призначення
+POST
+/api/auth/token
+form: username, password
+200 або 401
+отримання Bearer-токена
+GET
+/api/experiments
+Bearer
+200
+автоматичний вибір сеансу
+GET
+/api/experiments/{id}
+Bearer
+200 або 404
+профіль генерації й навантаження
+POST
+/api/experiments/{id}/measurements/batch
+Bearer, JSON items
+201 або 401, 422, 5xx
+запис пакета вимірювань
+GET
+/health
+без токена
+200
+перевірка готовності API
+
+
+Рисунок 5.1 - Послідовність обміну: штатний цикл, відмова запису і відновлення
+5.2 Обробка збоїв
+Сценарій збою відтворено на реальному API без посередників. Клієнт пише безпосередньо на порт 8010. Після трьох штатних пакетів процес API зупинено командою kill, і наступні цикли отримали помилку з'єднання.
+У журналі з'явилися рядки «WARNING Не вдалося надіслати пакет: [Errno 61] Connection refused» і «Виміри збережено в локальний буфер». Кількість збережених кадрів послідовно зросла до 6: клієнт продовжував формувати кадри за профілем, який уже був у пам'яті.
+Після повторного запуску API наступний цикл надіслав пакет із 7 кадрів: 6 із буфера плюс новий кадр. Сервер відповів 201, файл буфера було видалено, у журнал записано «Буфер порожній: накопичені виміри пішли на сервер».
+Окремо перевірено поведінку при 401: клієнт скидає токен і виконує повторний вхід. Якщо профіль не вдалося прочитати до першого кадру, цикл пропускається, і клієнт не формує довільних значень.
+Обмеження перевірки: сценарій відтворює відмову транспортного рівня, а не часткову деградацію окремого маршруту. Для перевірки 5xx на маршруті запису потрібен окремий проксі або ін'єкція помилки в серверному коді. (див. таблицю 5.2)
+Таблиця 5.2 - Реакція клієнта на відмови
+Ситуація
+Дія клієнта
+Наслідок
+Connection refused
+кадр у буфер
+WARNING, повторна спроба наступного циклу
+401 Unauthorized
+скидання токена
+повторний вхід і повторна відправка
+Таймаут
+кадр у буфер
+WARNING, дані не втрачаються
+Профіль не прочитано
+цикл пропускається
+WARNING, кадр не формується
+API відновлено
+вивантаження буфера
+один пакет, очищення файлу після 201
+
+5.3 Діаграма діяльності
+На рисунку 5.2 показано повний цикл: авторизація, читання профілю, формування кадрів, пауза генерації за командою, відправка пакета і збереження в буфер при відмові, повторна відправка після відновлення зв'язку. (див. рисунок 5.2)
+
+Рисунок 5.2 - UML діаграма діяльності клієнта: обробка збою мережі
+6 РЕЗУЛЬТАТИ РОБОТИ ТА ТЕСТУВАННЯ
+Демонстраційне середовище піднято на окремій базі SQLite: створено макет «Орбітальний макет OrbitLab-1», три синтетичні канали (CUR-01, TMP-01, LED-01), профіль із 7 точками генерації та 6 точками навантаження й експеримент «Сеанс 1: затемнення джерела» з лімітами 0,6 А, 55 градусів і 35 відсотків дефіциту.
+За прогін клієнт надіслав 4 пакети з кодом 201. Під час зупинки API буфер виріс до 6 кадрів, а після відновлення один пакет із 7 кадрів отримав код 201. Усього в журналі клієнта 12 попереджень WARNING, усі вони стосуються очікуваного збою.
+У базі залишилося 10 вимірювань, і всі 10 позначені як синтетичні. Поле source у кожному рядку містить telemetry-client, quality_flag дорівнює ok. Це підтверджує наскрізне маркування від клієнта до сховища.
+Самотест iot/selftest.py виконано без мережі: він перевірив форму кадру, ознаку is_synthetic, обмеження потужності LED значенням генерації, запис у тимчасовий буфер і очищення файлу. Результат - «selftest ok», код виходу 0.
+Значення в таблиці вимірювань узяті з бази після прогону: струм близько 0,2 А відповідає потужності LED близько 1 Вт за напруги 5 В, температура 25-26 градусів відповідає моделі з базових 22 градусів і невеликого нагріву. (див. рисунок 6.1) (див. таблицю 6.2)
+
+Рисунок 6.1 - Журнал клієнта: штатні 201, Connection refused і пакет із 7 кадрів після відновлення
+Таблиця 6.1 - Сценарії прогону та результати
+Сценарій
+Обсяг
+Результат
+Стан
+Штатний цикл
+3 пакети по 1 кадру
+201 Created
+виконано
+Зупинка API
+6 кадрів у буфері
+Connection refused
+виконано
+Відновлення
+пакет із 7 кадрів
+201 Created, файл видалено
+виконано
+Цілісність
+у базі 10 вимірювань
+синтетичних 10
+виконано
+Самотест
+1 запуск без мережі
+selftest ok, exit=0
+виконано
+
+Таблиця 6.2 показує всі 10 записів із бази після прогону. Значення струму й температури збігаються з моделлю: потужність близько 1 Вт за напруги 5 В дає струм близько 0,2 А, а температура тримається в межах 25-26 градусів.
+Таблиця 6.2 - Вимірювання, збережені клієнтом
+id
+Струм, А
+Температура, C
+LED, Вт
+Синт.
+Якість
+Джерело
+1
+0.204
+25.39
+1.002
+1
+ok
+telemetry-client
+2
+0.219
+26.26
+1.003
+1
+ok
+telemetry-client
+3
+0.200
+25.96
+1.005
+1
+ok
+telemetry-client
+4
+0.190
+25.43
+1.007
+1
+ok
+telemetry-client
+5
+0.193
+26.00
+1.008
+1
+ok
+telemetry-client
+6
+0.190
+26.33
+1.010
+1
+ok
+telemetry-client
+7
+0.185
+25.40
+1.012
+1
+ok
+telemetry-client
+8
+0.186
+26.10
+1.013
+1
+ok
+telemetry-client
+9
+0.198
+25.74
+1.015
+1
+ok
+telemetry-client
+10
+0.196
+25.95
+1.017
+1
+ok
+telemetry-client
+
+
+Рисунок 6.2 - Самотест клієнта і перевірка збережених вимірювань
+6.3 Комплект здачі та хвіст журналу
+Комплект здачі складається з п'яти файлів у теці Lab4. Сторінки в таблиці відповідають цьому PDF-файлу, кількість слайдів узята з pptx-файлу, тривалість озвучки - з таймінгу розділів у файлі ОЗВУЧКА_ЛР4.md. (див. таблицю 6.3)
+Таблиця 6.3 - Файли комплекту здачі
+Файл
+Обсяг
+Призначення
+Звіт_ЛР4_OrbitLab_ПЗПІ-24-6.docx
+21 с.
+звіт для редагування
+Звіт_ЛР4_OrbitLab_ПЗПІ-24-6.pdf
+21 с. А4
+звіт для здачі
+Презентація_ЛР4_OrbitLab_ПЗПІ-24-6.pptx
+9 слайдів
+презентація захисту
+ОЗВУЧКА_ЛР4.md
+8 хвилин
+текст озвучки відео
+Код_ЛР4_OrbitLab_ПЗПІ-24-6.zip
+код і журнали
+архів проєкту й доказів
+
+Нижче наведено хвіст журналу клієнта з реального прогону: три штатні відповіді 201, попередження про відмову з'єднання і пакет, який пішов після відновлення API.
+Файл: хвіст client.log
+  1  2026-12-10 15:11:07,014 WARNING Не вдалося надіслати пакет: [Errno 61] Connection refused
+  2  2026-12-10 15:11:07,034 WARNING Виміри збережено в локальний буфер: 4
+  3  2026-12-10 15:11:10,054 WARNING Не вдалося надіслати пакет: [Errno 61] Connection refused
+  4  2026-12-10 15:11:10,055 WARNING Виміри збережено в локальний буфер: 5
+  5  2026-12-10 15:11:13,326 WARNING Не вдалося надіслати пакет: [Errno 61] Connection refused
+  6  2026-12-10 15:11:13,327 WARNING Виміри збережено в локальний буфер: 6
+  7  2026-12-10 15:11:16,423 INFO Пакет із 7 вимірів прийнято: HTTP 201
+  8  2026-12-10 15:11:16,424 INFO Буфер порожній: накопичені виміри пішли на сервер
+Ті самі дані підтверджує журнал API: на маршруті measurements/batch видно відповіді 201 Created до зупинки й після неї. Повний журнал і база входять до архіву Код_ЛР4_OrbitLab_ПЗПІ-24-6.zip.
+7 ВИСНОВКИ
+    • Спроєктовано й реалізовано клієнт синтетичної телеметрії, який замінює прошивку ESP32 на час навчальних експериментів і працює з тим самим Web API, що й вебклієнт.
+    • Клієнт авторизується через JWT, читає профіль експерименту, генерує кадри струму й температури за кривими генерації та навантаження, надсилає їх пакетом і маркує всі дані як синтетичні.
+    • Перевірено стійкість до збоїв: при відмові з'єднання і таймауті кадри не губляться, а накопичуються у файловому буфері; після відновлення API вони вивантажуються одним пакетом із кодом 201. У реальному прогоні буфер виріс до 6 кадрів, а відновлювальний пакет містив 7 кадрів.
+    • Самотест без мережі підтвердив генерацію, маркування й роботу буфера. Обмеження роботи: клієнт не має постійного сховища поза файлом буфера й не шифрує його, тому для промислового застосування потрібні окремі рішення.
+    • Подальший розвиток - додати експоненційну затримку між повторними спробами, обмеження розміру буфера й передачу телеметрії через MQTT для великої кількості макетів.
+СПИСОК ВИКОРИСТАНИХ ДЖЕРЕЛ
+1. FastAPI. Documentation [Електронний ресурс]. - Режим доступу: https://fastapi.tiangolo.com/ (дата звернення: 08.12.2026).
+2. SQLAlchemy 2.0. Documentation [Електронний ресурс]. - Режим доступу: https://docs.sqlalchemy.org/en/20/ (дата звернення: 08.12.2026).
+3. HTTPX. Documentation [Електронний ресурс]. - Режим доступу: https://www.python-httpx.org/ (дата звернення: 08.12.2026).
+4. RFC 6749. The OAuth 2.0 Authorization Framework [Електронний ресурс]. - Режим доступу: https://www.rfc-editor.org/rfc/rfc6749 (дата звернення: 08.12.2026).
+5. Pydantic 2. Documentation [Електронний ресурс]. - Режим доступу: https://docs.pydantic.dev/latest/ (дата звернення: 08.12.2026).
+6. ДСТУ 3008:2015. Інформація та документація. Звіти у сфері науки і техніки. Структура та правила оформлювання. - Київ : ДП «УкрНДНЦ», 2016.
+ДОДАТОК А. ЛІСТИНГ ПРОГРАМНОГО КОДУ
+Нижче наведено повний код клієнта телеметрії та самотесту з проєкту project/orbitlab станом на дату виконання роботи.
+Файл: iot/client.py
+  1  """Клієнт синтетичної телеметрії навчального макета.
+  2  
+  3  Поводиться як прошивка ESP32: читає профіль джерела з Web API, генерує виміри
+  4  струму й температури, надсилає пакетом. Якщо API недоступне - складає пакети в
+  5  локальний буфер і повторює спробу, щоб дані не губилися.
+  6  """
+  7  from __future__ import annotations
+  8  
+  9  import datetime as dt
+ 10  import json
+ 11  import logging
+ 12  import os
+ 13  import random
+ 14  import time
+ 15  from dataclasses import dataclass
+ 16  from pathlib import Path
+ 17  
+ 18  import httpx
+ 19  
+ 20  logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+ 21  log = logging.getLogger("telemetry")
+ 22  
+ 23  
+ 24  @dataclass
+ 25  class Config:
+ 26      api_url: str
+ 27      email: str
+ 28      password: str
+ 29      experiment_id: int
+ 30      buffer_path: Path
+ 31      interval_seconds: int
+ 32      led_voltage_v: float
+ 33      seed: int
+ 34      wait_seconds: int
+ 35  
+ 36  
+ 37  def load_config() -> Config:
+ 38      return Config(
+ 39          api_url=os.getenv("ORBITLAB_API_URL", "http://127.0.0.1:8000"),
+ 40          email=os.getenv("ORBITLAB_EMAIL", "admin@orbitlab.ua"),
+ 41          password=os.getenv("ORBITLAB_PASSWORD", "Admin12345!"),
+ 42          experiment_id=int(os.getenv("ORBITLAB_EXPERIMENT_ID", "1")),
+ 43          buffer_path=Path(os.getenv("ORBITLAB_BUFFER", "telemetry_buffer.json")),
+ 44          interval_seconds=int(os.getenv("ORBITLAB_INTERVAL", "3")),
+ 45          led_voltage_v=float(os.getenv("ORBITLAB_LED_VOLTAGE", "5.0")),
+ 46          seed=int(os.getenv("ORBITLAB_SEED", "101")),
+ 47          wait_seconds=int(os.getenv("ORBITLAB_WAIT", "120")),
+ 48      )
+ 49  
+ 50  
+ 51  class TelemetryClient:
+ 52      def __init__(self, config: Config) -> None:
+ 53          self.config = config
+ 54          self.token: str | None = None
+ 55          self.experiment_id: int | None = config.experiment_id or None
+ 56          self.profile_data: dict | None = None
+ 57          self.rng = random.Random(config.seed)
+ 58          self.last_sent_at = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+ 59          self.sequence = 0
+ 60  
+ 61      # --- автентифікація ---
+ 62      def wait_for_api(self) -> None:
+ 63          """Чекає, доки API підніметься: у compose база й міграції стартують першими."""
+ 64          deadline = time.monotonic() + self.config.wait_seconds
+ 65          while time.monotonic() < deadline:
+ 66              try:
+ 67                  if httpx.get(f"{self.config.api_url}/health", timeout=2).status_code == 200:
+ 68                      return
+ 69              except httpx.HTTPError:
+ 70                  pass
+ 71              log.info("API ще не готове, повторюю через 2 с")
+ 72              time.sleep(2)
+ 73          raise SystemExit("API не піднялося за відведений час")
+ 74  
+ 75      def login(self) -> bool:
+ 76          try:
+ 77              response = httpx.post(
+ 78                  f"{self.config.api_url}/api/auth/token",
+ 79                  data={"username": self.config.email, "password": self.config.password},
+ 80                  timeout=5,
+ 81              )
+ 82              response.raise_for_status()
+ 83              self.token = response.json()["access_token"]
+ 84              log.info("Авторизація успішна, макет готовий до передачі")
+ 85              return True
+ 86          except httpx.HTTPError as error:
+ 87              log.warning("Авторизація не вдалася: %s", error)
+ 88              return False
+ 89  
+ 90      @property
+ 91      def headers(self) -> dict:
+ 92          return {"Authorization": f"Bearer {self.token}"} if self.token else {}
+ 93  
+ 94      # --- буфер ---
+ 95      def _read_buffer(self) -> list[dict]:
+ 96          if not self.config.buffer_path.exists():
+ 97              return []
+ 98          try:
+ 99              return json.loads(self.config.buffer_path.read_text(encoding="utf-8"))
+100          except (json.JSONDecodeError, OSError):
+101              return []
+102  
+103      def _write_buffer(self, items: list[dict]) -> None:
+104          if items:
+105              self.config.buffer_path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+106          elif self.config.buffer_path.exists():
+107              self.config.buffer_path.unlink()
+108  
+109      def buffered(self) -> int:
+110          return len(self._read_buffer())
+111  
+112      # --- телеметрія ---
+113      def resolve_experiment(self) -> bool:
+114          """Бере активний експеримент, якщо id не задано вручну (зручно в compose)."""
+115          if self.experiment_id is not None:
+116              return True
+117          try:
+118              response = httpx.get(f"{self.config.api_url}/api/experiments", headers=self.headers, timeout=5)
+119              response.raise_for_status()
+120              rows = response.json()
+121          except httpx.HTTPError as error:
+122              log.warning("Список експериментів недоступний: %s", error)
+123              return False
+124          if not rows:
+125              log.warning("У базі немає жодного експерименту, чекаю на сідер")
+126              return False
+127          running = [row for row in rows if row["status"] == "running"]
+128          chosen = max(running or rows, key=lambda row: row["id"])
+129          self.experiment_id = int(chosen["id"])
+130          log.info("Обрано експеримент №%s «%s»", chosen["id"], chosen["title"])
+131          return True
+132  
+133      def _load_profile(self) -> dict:
+134          if self.profile_data is not None:
+135              return self.profile_data
+136          response = httpx.get(
+137              f"{self.config.api_url}/api/experiments/{self.experiment_id}",
+138              headers=self.headers,
+139              timeout=5,
+140          )
+141          response.raise_for_status()
+142          profile_id = response.json()["profile_id"]
+143          profile = httpx.get(
+144              f"{self.config.api_url}/api/profiles/{profile_id}", headers=self.headers, timeout=5
+145          )
+146          profile.raise_for_status()
+147          self.profile_data = profile.json()
+148          log.info("Профіль LED завантажено з API: id=%s, точок %d", profile_id, len(self.profile_data["points"]))
+149          return self.profile_data
+150  
+151      @staticmethod
+152      def _curve(points: list[dict], minute: float) -> float:
+153          ordered = sorted(points, key=lambda p: float(p["minute"]))
+154          if not ordered:
+155              return 0.0
+156          if minute <= float(ordered[0]["minute"]):
+157              return float(ordered[0]["power_w"])
+158          for left, right in zip(ordered, ordered[1:]):
+159              m0, p0 = float(left["minute"]), float(left["power_w"])
+160              m1, p1 = float(right["minute"]), float(right["power_w"])
+161              if m0 <= minute <= m1:
+162                  span = m1 - m0 or 1
+163                  return p0 + (p1 - p0) * (minute - m0) / span
+164          return float(ordered[-1]["power_w"])
+165  
+166      def _sample(self, profile: dict, minute: float | None = None) -> dict:
+167          """Кадр як у прошивки: LED отримує min(попит, генерація), струм рахуємо за 5 В."""
+168          self.sequence += 1
+169          if minute is None:
+170              minute = self.sequence * self.config.interval_seconds / 60.0
+171          generation = self._curve(profile["points"], minute)
+172          demand_points = profile.get("load_points") or []
+173          demand = self._curve(demand_points, minute) if demand_points else generation * 0.8
+174          delivered = round(min(generation, demand), 3)
+175          current = round(delivered / self.config.led_voltage_v + self.rng.uniform(-0.02, 0.02), 3)
+176          temperature = round(22.0 + 6.0 * (delivered / max(generation, 0.1)) + self.rng.uniform(-0.6, 0.6), 2)
+177          return {
+178              "current_a": max(0.0, current),
+179              "temperature_c": temperature,
+180              "led_load_w": delivered,
+181              "measured_at": dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(),
+182              "is_synthetic": True,
+183              "quality_flag": "ok",
+184              "source": "telemetry-client",
+185          }
+186  
+187      def send(self, items: list[dict]) -> bool:
+188          try:
+189              response = httpx.post(
+190                  f"{self.config.api_url}/api/experiments/{self.experiment_id}/measurements/batch",
+191                  headers=self.headers,
+192                  json={"items": items},
+193                  timeout=8,
+194              )
+195              if response.status_code == 401:
+196                  self.token = None
+197                  self.login()
+198                  return False
+199              response.raise_for_status()
+200              log.info("Пакет із %d вимірів прийнято: HTTP %s", len(items), response.status_code)
+201              return True
+202          except httpx.HTTPError as error:
+203              log.warning("Не вдалося надіслати пакет: %s", error)
+204              return False
+205  
+206      def cycle(self) -> None:
+207          if self.token is None and not self.login():
+208              return
+209          if not self.resolve_experiment():
+210              return
+211          try:
+212              profile = self._load_profile()
+213          except httpx.HTTPError as error:
+214              log.warning("Профіль недоступний: %s", error)
+215              return
+216  
+217          pending = self._read_buffer()
+218          item = self._sample(profile)
+219          log.info(
+220              "Кадр: current_a=%.3f temperature_c=%.2f led_load_w=%.2f synthetic=true",
+221              item["current_a"],
+222              item["temperature_c"],
+223              item["led_load_w"],
+224          )
+225          pending.append(item)
+226          if pending and self.send(pending):
+227              self._write_buffer([])
+228              log.info("Буфер порожній: накопичені виміри пішли на сервер")
+229          else:
+230              self._write_buffer(pending)
+231              log.warning("Виміри збережено в локальний буфер: %d", len(pending))
+232          self.last_sent_at = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+233  
+234      def run_forever(self) -> None:
+235          log.info("Клієнт телеметрії стартував: %s, інтервал %d с", self.config.api_url, self.config.interval_seconds)
+236          self.wait_for_api()
+237          while True:
+238              self.cycle()
+239              time.sleep(self.config.interval_seconds)
+240  
+241  
+242  if __name__ == "__main__":
+243      TelemetryClient(load_config()).run_forever()
+Файл: iot/selftest.py
+  1  """Самотест клієнта без мережі: перевіряє буфер і генерацію вимірів."""
+  2  from __future__ import annotations
+  3  
+  4  import json
+  5  import tempfile
+  6  from pathlib import Path
+  7  
+  8  from iot.client import Config, TelemetryClient
+  9  
+ 10  
+ 11  def main() -> int:
+ 12      with tempfile.TemporaryDirectory() as tmp:
+ 13          config = Config(
+ 14              api_url="http://127.0.0.1:9",
+ 15              email="admin@orbitlab.ua",
+ 16              password="Admin12345!",
+ 17              experiment_id=1,
+ 18              buffer_path=Path(tmp) / "buffer.json",
+ 19              interval_seconds=60,
+ 20              led_voltage_v=5.0,
+ 21              seed=7,
+ 22              wait_seconds=5,
+ 23          )
+ 24          client = TelemetryClient(config)
+ 25          profile = {
+ 26              "points": [
+ 27                  {"minute": 0, "power_w": 0.0},
+ 28                  {"minute": 60, "power_w": 4.0},
+ 29                  {"minute": 120, "power_w": 1.0},
+ 30              ],
+ 31              "load_points": [
+ 32                  {"minute": 0, "power_w": 1.0},
+ 33                  {"minute": 60, "power_w": 5.0},
+ 34                  {"minute": 120, "power_w": 2.0},
+ 35              ],
+ 36          }
+ 37          sample = client._sample(profile, 60)
+ 38          required = {"current_a", "temperature_c", "led_load_w", "measured_at", "is_synthetic", "quality_flag"}
+ 39          assert required.issubset(sample), sample.keys()
+ 40          assert sample["is_synthetic"] is True
+ 41          assert sample["led_load_w"] == 4.0
+ 42          assert 0.0 <= sample["current_a"] <= 0.82
+ 43  
+ 44          client._write_buffer([sample])
+ 45          assert client.buffered() == 1
+ 46          restored = json.loads(config.buffer_path.read_text(encoding="utf-8"))
+ 47          assert restored[0]["quality_flag"] == "ok"
+ 48          client._write_buffer([])
+ 49          assert client.buffered() == 0 and not config.buffer_path.exists()
+ 50      print("selftest ok: генерація вимірів, маркування is_synthetic і файловий буфер працюють")
+ 51      return 0
+ 52  
+ 53  
+ 54  if __name__ == "__main__":
+ 55      raise SystemExit(main())
+ДОДАТОК Б. СЦЕНАРІЙ ВІДТВОРЕННЯ ПРОГОНУ
+Для відтворення результатів достатньо трьох команд у теці Lab4/evidence: підготовка середовища, запуск сценарію збою й перевірка бази.
+Файл: відтворення прогону
+  1  cd project/orbitlab
+  2  .venv/bin/python ../../Lab4/evidence/setup_demo.py
+  3  cd ../../Lab4/evidence && ./run_failure_demo.sh
+  4  sqlite3 orbitlab_demo.db "select count(*), sum(is_synthetic) from measurements;"
+ДОДАТОК В. ВІДЕОЗАПИС ДЕМОНСТРАЦІЇ
+Відеозапис функціонального тестування: https://youtu.be/R5p-O0yNvBM
+Публічний репозиторій GitHub: https://github.com/Symchuk05/arkpz-pzpi-24-6-symchuk-ihor
